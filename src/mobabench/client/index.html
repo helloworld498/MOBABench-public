@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MOBABench</title>
+  <link rel="stylesheet" href="css/app.css">
+  <link rel="stylesheet" href="css/panels.css">
+</head>
+<body>
+  <header id="top">
+    <div class="brand">MOBABench<span id="transport-tag" class="tag" hidden></span></div>
+    <nav id="tabs" aria-label="Mode">
+      <button data-mode="play">Play</button>
+      <button data-mode="replay">Replay</button>
+      <button data-mode="paired">Paired replay</button>
+    </nav>
+    <div id="hud"></div>
+  </header>
+  <main id="app">
+    <aside id="left"></aside>
+    <section id="stage"></section>
+    <aside id="right"></aside>
+  </main>
+  <div id="toast" role="status" hidden></div>
+  <noscript>This client needs JavaScript.</noscript>
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

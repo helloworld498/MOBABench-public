@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.jpg binary
+*.gz binary
+# saved results keep their exact bytes so the manifest hashes hold in every clone
+runs/** -text
+config/scenarios/generated/** -text

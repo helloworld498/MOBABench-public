@@ -1,0 +1,270 @@
+{
+ "version": "m0",
+ "time_cap_ticks": {
+  "3v3": 3000,
+  "5v5": 5400
+ },
+ "decision_interval_ticks": 10,
+ "economy": {
+  "start_gold": 200,
+  "passive_gold": 1,
+  "passive_interval_ticks": 5,
+  "minion_gold": 14,
+  "minion_xp": 14,
+  "hero_gold": 150,
+  "hero_assist_gold": 60,
+  "hero_xp_base": 60,
+  "hero_xp_per_level": 20,
+  "tower_gold": 100,
+  "tower_xp": 60,
+  "camp_gold": 45,
+  "camp_xp": 50,
+  "boss_gold": 60,
+  "boss_xp": 80,
+  "share_radius": 8,
+  "assist_window_ticks": 100
+ },
+ "levels": {
+  "xp_to_reach": [
+   0,
+   80,
+   190,
+   330,
+   500,
+   700,
+   930,
+   1190
+  ],
+  "max_hp_pct_per_level": 6,
+  "damage_pct_per_level": 5
+ },
+ "respawn": {
+  "base_ticks": 80,
+  "per_minute_ticks": 30
+ },
+ "base": {
+  "heal_pct_per_tick": 4,
+  "combat_ticks": 30
+ },
+ "recall": {
+  "channel_ticks": 40
+ },
+ "wards": {
+  "start_charges": 1,
+  "max_charges": 1,
+  "sight": 5,
+  "ticks": 400,
+  "place_range": 3
+ },
+ "waves": {
+  "first_tick": 20,
+  "interval_ticks": 150,
+  "stagger_ticks": 4,
+  "composition": [
+   "minion_melee",
+   "minion_melee",
+   "minion_ranged"
+  ]
+ },
+ "minions": {
+  "aggro_range": 5,
+  "leash_range": 7,
+  "retarget_ticks": 5
+ },
+ "towers": {
+  "kit": "tower"
+ },
+ "cores": {
+  "kit": "core"
+ },
+ "camps": {
+  "respawn_ticks": 300,
+  "leash_range": 6
+ },
+ "boss": {
+  "kit": "boss",
+  "first_spawn_tick": 600,
+  "respawn_ticks": 900,
+  "leash_range": 6,
+  "buff": {
+   "damage_pct": 25,
+   "ticks": 600
+  }
+ },
+ "corpse_ticks": 20,
+ "kit_overrides": {
+  "quill": {
+   "abilities": {
+    "attack": {
+     "projectile_speed_mc": 900
+    }
+   }
+  },
+  "loom": {
+   "abilities": {
+    "attack": {
+     "projectile_speed_mc": 900
+    }
+   }
+  },
+  "mend": {
+   "abilities": {
+    "attack": {
+     "projectile_speed_mc": 900
+    }
+   }
+  }
+ },
+ "kits": [
+  {
+   "id": "minion_melee",
+   "name": "Melee minion",
+   "role": "minion",
+   "shape": "dot",
+   "hp": 200,
+   "speed_mc": 220,
+   "sight": 5,
+   "abilities": [
+    {
+     "id": "attack",
+     "basic": true,
+     "target": "enemy",
+     "range": 1.5,
+     "windup_ticks": 0,
+     "lock_ticks": 0,
+     "cooldown_ticks": 10,
+     "needs_los": true,
+     "effects": [
+      {
+       "type": "damage",
+       "amount": 20
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "minion_ranged",
+   "name": "Ranged minion",
+   "role": "minion",
+   "shape": "dot",
+   "hp": 130,
+   "speed_mc": 220,
+   "sight": 5,
+   "abilities": [
+    {
+     "id": "attack",
+     "basic": true,
+     "target": "enemy",
+     "range": 4.5,
+     "windup_ticks": 0,
+     "lock_ticks": 0,
+     "cooldown_ticks": 12,
+     "needs_los": true,
+     "projectile_speed_mc": 700,
+     "effects": [
+      {
+       "type": "damage",
+       "amount": 26
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "tower",
+   "name": "Tower",
+   "role": "structure",
+   "shape": "tower",
+   "hp": 1400,
+   "speed_mc": 0,
+   "sight": 8,
+   "abilities": [
+    {
+     "id": "attack",
+     "basic": true,
+     "target": "enemy",
+     "range": 6.5,
+     "windup_ticks": 0,
+     "lock_ticks": 0,
+     "cooldown_ticks": 10,
+     "needs_los": true,
+     "projectile_speed_mc": 900,
+     "effects": [
+      {
+       "type": "damage",
+       "amount": 80
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "core",
+   "name": "Core",
+   "role": "structure",
+   "shape": "core",
+   "hp": 2400,
+   "speed_mc": 0,
+   "sight": 8,
+   "abilities": []
+  },
+  {
+   "id": "camp",
+   "name": "Camp guard",
+   "role": "neutral",
+   "shape": "claw",
+   "hp": 500,
+   "speed_mc": 250,
+   "sight": 6,
+   "abilities": [
+    {
+     "id": "attack",
+     "basic": true,
+     "target": "enemy",
+     "range": 1.5,
+     "windup_ticks": 0,
+     "lock_ticks": 0,
+     "cooldown_ticks": 10,
+     "needs_los": true,
+     "effects": [
+      {
+       "type": "damage",
+       "amount": 30
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "boss",
+   "name": "Warden",
+   "role": "neutral",
+   "shape": "crown",
+   "hp": 2200,
+   "speed_mc": 250,
+   "sight": 7,
+   "abilities": [
+    {
+     "id": "attack",
+     "basic": true,
+     "target": "enemy",
+     "range": 2,
+     "windup_ticks": 0,
+     "lock_ticks": 0,
+     "cooldown_ticks": 10,
+     "needs_los": true,
+     "effects": [
+      {
+       "type": "damage",
+       "amount": 70
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "aggressor_ticks": 20,
+ "replan_cell_limit": 300,
+ "minion_replan_cell_limit": 60
+}

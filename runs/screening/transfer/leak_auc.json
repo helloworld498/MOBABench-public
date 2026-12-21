@@ -1,0 +1,432 @@
+{
+ "n_variants": 244,
+ "table": [
+  {
+   "feature": "scalar:d_seat_def",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.172,
+   "max_dev": 0.328
+  },
+  {
+   "feature": "scalar:d_seat_carry",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.79,
+   "max_dev": 0.29000000000000004
+  },
+  {
+   "feature": "scalar:d_def_carry",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.749,
+   "max_dev": 0.249
+  },
+  {
+   "feature": "obs:wards[0].sight",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.26,
+   "max_dev": 0.24
+  },
+  {
+   "feature": "scalar:ready_in",
+   "auc_variant": 0.506,
+   "auc_fact_level": 0.736,
+   "auc_best_plan": 0.666,
+   "max_dev": 0.236
+  },
+  {
+   "feature": "scalar:obs_len",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.501,
+   "auc_best_plan": 0.681,
+   "max_dev": 0.18100000000000005
+  },
+  {
+   "feature": "obs:enemies_visible[1].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.387,
+   "max_dev": 0.11299999999999999
+  },
+  {
+   "feature": "scalar:map_w",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.587,
+   "max_dev": 0.08699999999999997
+  },
+  {
+   "feature": "obs:scenario.deadline_tick",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.582,
+   "max_dev": 0.08199999999999996
+  },
+  {
+   "feature": "scalar:deadline",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.582,
+   "max_dev": 0.08199999999999996
+  },
+  {
+   "feature": "obs:wards[0].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.421,
+   "max_dev": 0.07900000000000001
+  },
+  {
+   "feature": "scalar:d_tower_seat",
+   "auc_variant": 0.483,
+   "auc_fact_level": 0.433,
+   "auc_best_plan": 0.434,
+   "max_dev": 0.067
+  },
+  {
+   "feature": "obs:enemies_visible[2].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.563,
+   "max_dev": 0.06299999999999994
+  },
+  {
+   "feature": "obs:enemies_visible[2].hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.552,
+   "max_dev": 0.052000000000000046
+  },
+  {
+   "feature": "obs:enemies_visible[2].max_hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.552,
+   "max_dev": 0.052000000000000046
+  },
+  {
+   "feature": "obs:allies[1].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.448,
+   "max_dev": 0.05199999999999999
+  },
+  {
+   "feature": "obs:allies[0].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.454,
+   "max_dev": 0.045999999999999985
+  },
+  {
+   "feature": "obs:enemies_visible[1].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.543,
+   "max_dev": 0.04300000000000004
+  },
+  {
+   "feature": "obs:structures[0].pos[0]",
+   "auc_variant": 0.508,
+   "auc_fact_level": 0.518,
+   "auc_best_plan": 0.541,
+   "max_dev": 0.041000000000000036
+  },
+  {
+   "feature": "scalar:tower_x",
+   "auc_variant": 0.508,
+   "auc_fact_level": 0.518,
+   "auc_best_plan": 0.541,
+   "max_dev": 0.041000000000000036
+  },
+  {
+   "feature": "obs:wards[0].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.459,
+   "max_dev": 0.04099999999999998
+  },
+  {
+   "feature": "obs:enemies_visible[1].hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.46,
+   "max_dev": 0.03999999999999998
+  },
+  {
+   "feature": "obs:enemies_visible[1].max_hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.46,
+   "max_dev": 0.03999999999999998
+  },
+  {
+   "feature": "obs:allies[1].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.537,
+   "max_dev": 0.03700000000000003
+  },
+  {
+   "feature": "obs:enemies_visible[0].pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.537,
+   "max_dev": 0.03700000000000003
+  },
+  {
+   "feature": "obs:you.pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.536,
+   "max_dev": 0.03600000000000003
+  },
+  {
+   "feature": "scalar:seat_x",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.536,
+   "max_dev": 0.03600000000000003
+  },
+  {
+   "feature": "obs:allies[1].hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.533,
+   "max_dev": 0.03300000000000003
+  },
+  {
+   "feature": "obs:allies[1].max_hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.533,
+   "max_dev": 0.03300000000000003
+  },
+  {
+   "feature": "obs:allies[0].hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.467,
+   "max_dev": 0.032999999999999974
+  },
+  {
+   "feature": "obs:allies[0].max_hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.467,
+   "max_dev": 0.032999999999999974
+  },
+  {
+   "feature": "obs:structures[0].pos[1]",
+   "auc_variant": 0.512,
+   "auc_fact_level": 0.526,
+   "auc_best_plan": 0.53,
+   "max_dev": 0.030000000000000027
+  },
+  {
+   "feature": "scalar:tower_y",
+   "auc_variant": 0.512,
+   "auc_fact_level": 0.526,
+   "auc_best_plan": 0.53,
+   "max_dev": 0.030000000000000027
+  },
+  {
+   "feature": "obs:enemies_visible[0].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.525,
+   "max_dev": 0.025000000000000022
+  },
+  {
+   "feature": "obs:objectives[0].cells[0][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[1][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[2][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[3][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[4][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[5][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[6][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[7][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:objectives[0].cells[8][0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.519,
+   "max_dev": 0.019000000000000017
+  },
+  {
+   "feature": "obs:enemies_visible[2].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.483,
+   "max_dev": 0.017000000000000015
+  },
+  {
+   "feature": "obs:objectives[0].cells[0][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[1][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[2][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[3][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[4][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[5][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[6][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[7][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "obs:objectives[0].cells[8][1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.514,
+   "max_dev": 0.014000000000000012
+  },
+  {
+   "feature": "scalar:map_h",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.493,
+   "max_dev": 0.007000000000000006
+  },
+  {
+   "feature": "obs:objectives[0].progress.east",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.505,
+   "max_dev": 0.0050000000000000044
+  },
+  {
+   "feature": "obs:objectives[0].progress.west",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.495,
+   "max_dev": 0.0050000000000000044
+  },
+  {
+   "feature": "obs:you.pos[1]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.495,
+   "max_dev": 0.0050000000000000044
+  },
+  {
+   "feature": "scalar:seat_y",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.495,
+   "max_dev": 0.0050000000000000044
+  },
+  {
+   "feature": "obs:allies[0].pos[0]",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.497,
+   "max_dev": 0.0030000000000000027
+  },
+  {
+   "feature": "obs:enemies_visible[0].hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.498,
+   "max_dev": 0.0020000000000000018
+  },
+  {
+   "feature": "obs:enemies_visible[0].max_hp",
+   "auc_variant": 0.5,
+   "auc_fact_level": 0.5,
+   "auc_best_plan": 0.498,
+   "max_dev": 0.0020000000000000018
+  }
+ ]
+}

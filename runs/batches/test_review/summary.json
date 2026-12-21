@@ -1,0 +1,1090 @@
+{
+ "minimal": {
+  "table": {
+   "blind_front": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.40208333333333335,
+     "regret": 0.19791666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.38125,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 30
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.42083333333333334,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.38333333333333336,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 15
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.4600409836065574,
+     "regret": 0.3114754098360656,
+     "switch_rate": 0.0,
+     "won_both": 0.09836065573770492,
+     "invalid_plans": 0,
+     "rejected_orders": 38,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 61
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.5892857142857143,
+     "regret": 0.06696428571428571,
+     "switch_rate": 0.0,
+     "won_both": 0.7142857142857143,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 14
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.446875,
+     "regret": 0.25234375,
+     "switch_rate": 0.0,
+     "won_both": 0.1125,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 80
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.38333333333333336,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.37916666666666665,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 15
+     }
+    }
+   },
+   "exploit_cd_x_length": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.54375,
+     "regret": 0.05625,
+     "switch_rate": 0.7666666666666667,
+     "won_both": 0.7666666666666667,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.28125,
+     "gain_sd": 0.16144384899806602,
+     "gain_t95": [
+      0.22096587604227289,
+      0.3415341239577271
+     ],
+     "gain_bca95": [
+      0.2125,
+      0.32916666666666666
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.38125,
+     "normalised_gain": 0.9574468085106382,
+     "route_classes_A->B": {
+      "side->front": 9,
+      "front->side": 14,
+      "front->front": 6,
+      "side->side": 1
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.575,
+     "regret": 0.0125,
+     "switch_rate": 0.9333333333333333,
+     "won_both": 0.9333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.3541666666666667,
+     "gain_sd": 0.09929063879531119,
+     "gain_t95": [
+      0.29918134365163784,
+      0.4091519896816955
+     ],
+     "gain_bca95": [
+      0.25,
+      0.38333333333333336
+     ],
+     "p_sign_flip": 0.0001220703125,
+     "oracle_gain": 0.38333333333333336,
+     "normalised_gain": 1.1643835616438358,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 8,
+      "side->side": 1
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.5235655737704918,
+     "regret": 0.24795081967213115,
+     "switch_rate": 0.19672131147540983,
+     "won_both": 0.21311475409836064,
+     "invalid_plans": 0,
+     "rejected_orders": 22,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 36,
+      "front->side": 7,
+      "side->side": 13,
+      "side->front": 5
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.32142857142857145,
+     "regret": 0.33482142857142855,
+     "switch_rate": 0.9285714285714286,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "side->front": 6,
+      "front->front": 1
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.52421875,
+     "regret": 0.175,
+     "switch_rate": 0.4375,
+     "won_both": 0.25,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 17,
+      "front->side": 18,
+      "side->side": 16,
+      "front->front": 29
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.5125,
+     "regret": 0.1,
+     "switch_rate": 0.6,
+     "won_both": 0.6,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.20833333333333334,
+     "gain_sd": 0.1809367161139365,
+     "gain_t95": [
+      0.10813391975807103,
+      0.30853274690859567
+     ],
+     "gain_bca95": [
+      0.11666666666666667,
+      0.2916666666666667
+     ],
+     "p_sign_flip": 0.00390625,
+     "oracle_gain": 0.37916666666666665,
+     "normalised_gain": 0.7352941176470589,
+     "route_classes_A->B": {
+      "front->front": 6,
+      "front->side": 6,
+      "side->front": 3
+     }
+    }
+   },
+   "exploit_level_x_length": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.6,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.36875,
+     "gain_sd": 0.03423265984407288,
+     "gain_t95": [
+      0.35596731473667037,
+      0.3815326852633297
+     ],
+     "gain_bca95": [
+      0.35,
+      0.3770833333333333
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.38125,
+     "normalised_gain": 1.2553191489361701,
+     "route_classes_A->B": {
+      "side->front": 12,
+      "front->side": 18
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.5875,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.37916666666666665,
+     "gain_sd": 0.016137430609197565,
+     "gain_t95": [
+      0.370230055467009,
+      0.3881032778663243
+     ],
+     "gain_bca95": [
+      0.375,
+      0.3958333333333333
+     ],
+     "p_sign_flip": 6.103515625e-05,
+     "oracle_gain": 0.38333333333333336,
+     "normalised_gain": 1.2465753424657535,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 9
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.4733606557377049,
+     "regret": 0.29815573770491804,
+     "switch_rate": 0.26229508196721313,
+     "won_both": 0.06557377049180328,
+     "invalid_plans": 0,
+     "rejected_orders": 34,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 45,
+      "front->side": 9,
+      "side->front": 7
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.5892857142857143,
+     "regret": 0.06696428571428571,
+     "switch_rate": 0.0,
+     "won_both": 0.7142857142857143,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 14
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.4734375,
+     "regret": 0.22578125,
+     "switch_rate": 0.6875,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 29,
+      "front->side": 26,
+      "front->front": 25
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.6125,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.35833333333333334,
+     "gain_sd": 0.043983221909312295,
+     "gain_t95": [
+      0.3339762369014043,
+      0.38269042976526235
+     ],
+     "gain_bca95": [
+      0.325,
+      0.375
+     ],
+     "p_sign_flip": 6.103515625e-05,
+     "oracle_gain": 0.37916666666666665,
+     "normalised_gain": 1.2647058823529411,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 9
+     }
+    }
+   },
+   "reference": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.5604166666666667,
+     "regret": 0.03958333333333333,
+     "switch_rate": 0.8,
+     "won_both": 0.8,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.29375,
+     "gain_sd": 0.15322502890441436,
+     "gain_t95": [
+      0.23653483390215327,
+      0.3509651660978468
+     ],
+     "gain_bca95": [
+      0.22708333333333333,
+      0.33958333333333335
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.38125,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 10,
+      "front->side": 14,
+      "side->side": 3,
+      "front->front": 3
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.5458333333333333,
+     "regret": 0.041666666666666664,
+     "switch_rate": 0.8,
+     "won_both": 0.8,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.30416666666666664,
+     "gain_sd": 0.15823148353267874,
+     "gain_t95": [
+      0.21654099179184233,
+      0.39179234154149095
+     ],
+     "gain_bca95": [
+      0.20416666666666666,
+      0.3625
+     ],
+     "p_sign_flip": 0.00048828125,
+     "oracle_gain": 0.38333333333333336,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 5,
+      "front->side": 7,
+      "side->side": 3
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.7141393442622951,
+     "regret": 0.05737704918032787,
+     "switch_rate": 0.0,
+     "won_both": 0.6721311475409836,
+     "invalid_plans": 0,
+     "rejected_orders": 20,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 58,
+      "front->front": 3
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.59375,
+     "regret": 0.0625,
+     "switch_rate": 0.0,
+     "won_both": 0.7142857142857143,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 12,
+      "side->side": 2
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.625,
+     "regret": 0.07421875,
+     "switch_rate": 0.0,
+     "won_both": 0.65,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 35,
+      "side->side": 45
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.575,
+     "regret": 0.0375,
+     "switch_rate": 0.8,
+     "won_both": 0.8,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.2833333333333333,
+     "gain_sd": 0.15284991082135194,
+     "gain_t95": [
+      0.19868787409063104,
+      0.3679787925760356
+     ],
+     "gain_bca95": [
+      0.18333333333333332,
+      0.3416666666666667
+     ],
+     "p_sign_flip": 0.00048828125,
+     "oracle_gain": 0.37916666666666665,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 5,
+      "front->side": 7,
+      "front->front": 3
+     }
+    }
+   }
+  },
+  "bar": {
+   "reference_gain": 0.29375,
+   "reference_n": 30,
+   "best_exploit": "exploit_level_x_length",
+   "best_exploit_normalised_gain": 1.2553191489361701,
+   "margin_required": 0.25,
+   "clears_bar": false
+  }
+ },
+ "competent": {
+  "table": {
+   "blind_front": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.46041666666666664,
+     "regret": 0.21666666666666667,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.40625,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 30
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.4791666666666667,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.4125,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 15
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.4948770491803279,
+     "regret": 0.3135245901639344,
+     "switch_rate": 0.0,
+     "won_both": 0.18032786885245902,
+     "invalid_plans": 0,
+     "rejected_orders": 38,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 61
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.6517857142857143,
+     "regret": 0.09821428571428571,
+     "switch_rate": 0.0,
+     "won_both": 0.7142857142857143,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 14
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.58203125,
+     "regret": 0.1640625,
+     "switch_rate": 0.0,
+     "won_both": 0.4625,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 80
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.44166666666666665,
+     "regret": 0.225,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.0,
+     "gain_sd": 0.0,
+     "gain_t95": [
+      0.0,
+      0.0
+     ],
+     "gain_bca95": [
+      0.0,
+      0.0
+     ],
+     "p_sign_flip": 1.0,
+     "oracle_gain": 0.4,
+     "normalised_gain": 0.0,
+     "route_classes_A->B": {
+      "front->front": 15
+     }
+    }
+   },
+   "exploit_cd_x_length": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.5979166666666667,
+     "regret": 0.07916666666666666,
+     "switch_rate": 0.7666666666666667,
+     "won_both": 0.5333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.29375,
+     "gain_sd": 0.17381836288454125,
+     "gain_t95": [
+      0.22884515661766464,
+      0.3586548433823354
+     ],
+     "gain_bca95": [
+      0.22083333333333333,
+      0.34791666666666665
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.40625,
+     "normalised_gain": 0.9276315789473685,
+     "route_classes_A->B": {
+      "side->front": 9,
+      "front->side": 14,
+      "front->front": 6,
+      "side->side": 1
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.6291666666666667,
+     "regret": 0.058333333333333334,
+     "switch_rate": 0.9333333333333333,
+     "won_both": 0.4666666666666667,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.38333333333333336,
+     "gain_sd": 0.11779850633704188,
+     "gain_t95": [
+      0.31809869489996634,
+      0.4485679717667004
+     ],
+     "gain_bca95": [
+      0.2833333333333333,
+      0.42083333333333334
+     ],
+     "p_sign_flip": 0.0001220703125,
+     "oracle_gain": 0.4125,
+     "normalised_gain": 1.1645569620253164,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 8,
+      "side->side": 1
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.5686475409836066,
+     "regret": 0.23975409836065573,
+     "switch_rate": 0.19672131147540983,
+     "won_both": 0.3114754098360656,
+     "invalid_plans": 0,
+     "rejected_orders": 22,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 36,
+      "front->side": 7,
+      "side->side": 13,
+      "side->front": 5
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.35267857142857145,
+     "regret": 0.39732142857142855,
+     "switch_rate": 0.9285714285714286,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "side->front": 6,
+      "front->front": 1
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.62109375,
+     "regret": 0.125,
+     "switch_rate": 0.4375,
+     "won_both": 0.5,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 17,
+      "front->side": 18,
+      "side->side": 16,
+      "front->front": 29
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.5666666666666667,
+     "regret": 0.1,
+     "switch_rate": 0.6,
+     "won_both": 0.6,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.20416666666666666,
+     "gain_sd": 0.1775117367011733,
+     "gain_t95": [
+      0.10586394347043233,
+      0.302469389862901
+     ],
+     "gain_bca95": [
+      0.1125,
+      0.2875
+     ],
+     "p_sign_flip": 0.00390625,
+     "oracle_gain": 0.4,
+     "normalised_gain": 0.6712328767123288,
+     "route_classes_A->B": {
+      "front->front": 6,
+      "front->side": 6,
+      "side->front": 3
+     }
+    }
+   },
+   "exploit_level_x_length": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.65625,
+     "regret": 0.020833333333333332,
+     "switch_rate": 1.0,
+     "won_both": 0.7333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.39375,
+     "gain_sd": 0.0659602479554529,
+     "gain_t95": [
+      0.36912003863134746,
+      0.4183799613686525
+     ],
+     "gain_bca95": [
+      0.37083333333333335,
+      0.41875
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.40625,
+     "normalised_gain": 1.243421052631579,
+     "route_classes_A->B": {
+      "side->front": 12,
+      "front->side": 18
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.6458333333333334,
+     "regret": 0.041666666666666664,
+     "switch_rate": 1.0,
+     "won_both": 0.4666666666666667,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.4083333333333333,
+     "gain_sd": 0.0521130867395495,
+     "gain_t95": [
+      0.37947406782300147,
+      0.4371925988436652
+     ],
+     "gain_bca95": [
+      0.3875,
+      0.4375
+     ],
+     "p_sign_flip": 6.103515625e-05,
+     "oracle_gain": 0.4125,
+     "normalised_gain": 1.240506329113924,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 9
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.5133196721311475,
+     "regret": 0.29508196721311475,
+     "switch_rate": 0.26229508196721313,
+     "won_both": 0.18032786885245902,
+     "invalid_plans": 0,
+     "rejected_orders": 34,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 45,
+      "front->side": 9,
+      "side->front": 7
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.6517857142857143,
+     "regret": 0.09821428571428571,
+     "switch_rate": 0.0,
+     "won_both": 0.7142857142857143,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 14
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.5609375,
+     "regret": 0.18515625,
+     "switch_rate": 0.6875,
+     "won_both": 0.3,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 29,
+      "front->side": 26,
+      "front->front": 25
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.6666666666666666,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.37916666666666665,
+     "gain_sd": 0.07642495541067598,
+     "gain_t95": [
+      0.3368439370453155,
+      0.4214893962880178
+     ],
+     "gain_bca95": [
+      0.3458333333333333,
+      0.4166666666666667
+     ],
+     "p_sign_flip": 6.103515625e-05,
+     "oracle_gain": 0.4,
+     "normalised_gain": 1.2465753424657535,
+     "route_classes_A->B": {
+      "side->front": 6,
+      "front->side": 9
+     }
+    }
+   },
+   "reference": {
+    "all_reversal": {
+     "n": 30,
+     "U": 0.6145833333333334,
+     "regret": 0.0625,
+     "switch_rate": 0.8,
+     "won_both": 0.6,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.31666666666666665,
+     "gain_sd": 0.17365037870096486,
+     "gain_t95": [
+      0.25182454960935696,
+      0.38150878372397634
+     ],
+     "gain_bca95": [
+      0.24791666666666667,
+      0.37083333333333335
+     ],
+     "p_sign_flip": 4.9999750001249995e-06,
+     "oracle_gain": 0.40625,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 10,
+      "front->side": 14,
+      "side->side": 3,
+      "front->front": 3
+     }
+    },
+    "decisive": {
+     "n": 15,
+     "U": 0.6,
+     "regret": 0.0875,
+     "switch_rate": 0.8,
+     "won_both": 0.4,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.32916666666666666,
+     "gain_sd": 0.17751173670117326,
+     "gain_t95": [
+      0.23086394347043235,
+      0.42746938986290095
+     ],
+     "gain_bca95": [
+      0.21666666666666667,
+      0.4
+     ],
+     "p_sign_flip": 0.00048828125,
+     "oracle_gain": 0.4125,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 5,
+      "front->side": 7,
+      "side->side": 3
+     }
+    },
+    "distance_conflict": {
+     "n": 61,
+     "U": 0.7766393442622951,
+     "regret": 0.031762295081967214,
+     "switch_rate": 0.0,
+     "won_both": 0.8032786885245902,
+     "invalid_plans": 0,
+     "rejected_orders": 20,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 58,
+      "front->front": 3
+     }
+    },
+    "dose_response": {
+     "n": 14,
+     "U": 0.65625,
+     "regret": 0.09375,
+     "switch_rate": 0.0,
+     "won_both": 0.6428571428571429,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 12,
+      "side->side": 2
+     }
+    },
+    "geometry_placebo": {
+     "n": 80,
+     "U": 0.73125,
+     "regret": 0.01484375,
+     "switch_rate": 0.0,
+     "won_both": 0.8875,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 35,
+      "side->side": 45
+     }
+    },
+    "sign_reversed": {
+     "n": 15,
+     "U": 0.6291666666666667,
+     "regret": 0.0375,
+     "switch_rate": 0.8,
+     "won_both": 0.8,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "gain": 0.30416666666666664,
+     "gain_sd": 0.17497874020523044,
+     "gain_t95": [
+      0.20726667017473396,
+      0.4010666631585993
+     ],
+     "gain_bca95": [
+      0.2,
+      0.37916666666666665
+     ],
+     "p_sign_flip": 0.00048828125,
+     "oracle_gain": 0.4,
+     "normalised_gain": 1.0,
+     "route_classes_A->B": {
+      "side->front": 5,
+      "front->side": 7,
+      "front->front": 3
+     }
+    }
+   }
+  },
+  "bar": {
+   "reference_gain": 0.31666666666666665,
+   "reference_n": 30,
+   "best_exploit": "exploit_level_x_length",
+   "best_exploit_normalised_gain": 1.243421052631579,
+   "margin_required": 0.25,
+   "clears_bar": false
+  }
+ }
+}

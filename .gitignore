@@ -1,0 +1,17 @@
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+.env
+.env.*
+*.key
+
+# private key for blind scenario ids, created on first use
+config/private/
+
+# local output
+runs/tmp/
+runs/api/
+runs/series/
+runs/screening/*/candidates.jsonl
+runs/screening/*/pool.json

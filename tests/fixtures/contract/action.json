@@ -1,0 +1,25 @@
+{
+ "orders": [
+  {
+   "at": 0,
+   "kind": "cast",
+   "ability": "dash",
+   "target": [
+    18,
+    10
+   ]
+  },
+  {
+   "at": 1,
+   "kind": "cast",
+   "ability": "strike",
+   "target": "e2"
+  },
+  {
+   "at": 2,
+   "kind": "attack",
+   "target": "e2"
+  }
+ ],
+ "message": "Going in on e2."
+}

@@ -1,0 +1,76 @@
+{
+ "version": "v0",
+ "kits": [
+  {"id": "anvil", "name": "Anvil", "role": "defender", "shape": "square",
+   "hp": 1200, "speed_mc": 200, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 1.5,
+     "windup_ticks": 3, "lock_ticks": 0, "cooldown_ticks": 10, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 70}]},
+    {"id": "bash", "target": "enemy", "range": 3,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 80, "needs_los": true,
+     "effects": [{"type": "stun", "ticks": 25}, {"type": "damage", "amount": 100}]},
+    {"id": "guard", "target": "ally", "range": 5,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 100, "needs_los": true,
+     "effects": [{"type": "shield", "amount": 250, "ticks": 30}]}]},
+
+  {"id": "dart", "name": "Dart", "role": "striker", "shape": "triangle",
+   "hp": 800, "speed_mc": 350, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 1.5,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 10, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 150}]},
+    {"id": "strike", "target": "enemy", "range": 1.5,
+     "windup_ticks": 0, "lock_ticks": 10, "cooldown_ticks": 80, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 400}]},
+    {"id": "dash", "target": "ground", "range": 4, "range_mode": "clamp",
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 60, "needs_los": false,
+     "effects": [{"type": "dash"}]}]},
+
+  {"id": "quill", "name": "Quill", "role": "ranged", "shape": "diamond",
+   "hp": 700, "speed_mc": 250, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 6,
+     "windup_ticks": 2, "lock_ticks": 0, "cooldown_ticks": 8, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 85}]},
+    {"id": "hop", "target": "ground", "range": 3, "range_mode": "clamp",
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 140, "needs_los": false,
+     "effects": [{"type": "dash"}]}]},
+
+  {"id": "loom", "name": "Loom", "role": "controller", "shape": "hexagon",
+   "hp": 750, "speed_mc": 250, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 5,
+     "windup_ticks": 2, "lock_ticks": 0, "cooldown_ticks": 10, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 50}]},
+    {"id": "burst", "target": "ground", "range": 6,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 70, "needs_los": false,
+     "effects": [{"type": "field", "radius": 1.5, "delay_ticks": 12, "damage": 260}]},
+    {"id": "snare", "target": "ground", "range": 6,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 90, "needs_los": false,
+     "effects": [{"type": "field", "radius": 2, "delay_ticks": 0, "ticks": 30, "slow_pct": 50}]}]},
+
+  {"id": "mend", "name": "Mend", "role": "support", "shape": "circle",
+   "hp": 850, "speed_mc": 250, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 4,
+     "windup_ticks": 2, "lock_ticks": 0, "cooldown_ticks": 10, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 45}]},
+    {"id": "mend", "target": "ally", "range": 5,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 60, "needs_los": true,
+     "effects": [{"type": "heal", "amount": 220}]},
+    {"id": "aegis", "target": "ally", "range": 5,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 110, "needs_los": true,
+     "effects": [{"type": "cleanse"}, {"type": "shield", "amount": 180, "ticks": 25}]}]},
+
+  {"id": "rasp", "name": "Rasp", "role": "duelist", "shape": "pentagon",
+   "hp": 1000, "speed_mc": 300, "sight": 8,
+   "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 1.5,
+     "windup_ticks": 2, "lock_ticks": 0, "cooldown_ticks": 8, "needs_los": true,
+     "effects": [{"type": "damage", "amount": 110}]},
+    {"id": "parry", "target": "self", "range": 0,
+     "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 90, "needs_los": false,
+     "effects": [{"type": "parry", "ticks": 8, "stun_ticks": 6}]}]}
+ ]
+}

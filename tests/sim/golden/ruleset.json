@@ -1,0 +1,356 @@
+{
+ "hash": "f3588d88eaf0ebac93ecf96edeb9ecc7db98d123872b939b148e07b781da647b",
+ "kits": {
+  "anvil": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 10,
+     "effects": [
+      {
+       "amount": 70,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 1.5,
+     "target": "enemy",
+     "windup_ticks": 3
+    },
+    {
+     "cooldown_ticks": 80,
+     "effects": [
+      {
+       "ticks": 12,
+       "type": "stun"
+      },
+      {
+       "amount": 40,
+       "type": "damage"
+      }
+     ],
+     "id": "bash",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 3,
+     "target": "enemy",
+     "windup_ticks": 0
+    },
+    {
+     "cooldown_ticks": 100,
+     "effects": [
+      {
+       "amount": 250,
+       "ticks": 30,
+       "type": "shield"
+      }
+     ],
+     "id": "guard",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 5,
+     "target": "ally",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 1200,
+   "id": "anvil",
+   "name": "Anvil",
+   "role": "defender",
+   "shape": "square",
+   "sight": 8,
+   "speed_mc": 200
+  },
+  "dart": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 10,
+     "effects": [
+      {
+       "amount": 150,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 1.5,
+     "target": "enemy",
+     "windup_ticks": 0
+    },
+    {
+     "cooldown_ticks": 80,
+     "effects": [
+      {
+       "amount": 400,
+       "type": "damage"
+      }
+     ],
+     "id": "strike",
+     "lock_ticks": 10,
+     "needs_los": true,
+     "range": 1.5,
+     "target": "enemy",
+     "windup_ticks": 0
+    },
+    {
+     "cooldown_ticks": 60,
+     "effects": [
+      {
+       "type": "dash"
+      }
+     ],
+     "id": "dash",
+     "lock_ticks": 0,
+     "needs_los": false,
+     "range": 4,
+     "range_mode": "clamp",
+     "target": "ground",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 800,
+   "id": "dart",
+   "name": "Dart",
+   "role": "striker",
+   "shape": "triangle",
+   "sight": 8,
+   "speed_mc": 350
+  },
+  "loom": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 10,
+     "effects": [
+      {
+       "amount": 50,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 5,
+     "target": "enemy",
+     "windup_ticks": 2
+    },
+    {
+     "cooldown_ticks": 70,
+     "effects": [
+      {
+       "damage": 260,
+       "delay_ticks": 12,
+       "radius": 1.5,
+       "type": "field"
+      }
+     ],
+     "id": "burst",
+     "lock_ticks": 0,
+     "needs_los": false,
+     "range": 6,
+     "target": "ground",
+     "windup_ticks": 0
+    },
+    {
+     "cooldown_ticks": 90,
+     "effects": [
+      {
+       "delay_ticks": 0,
+       "radius": 2,
+       "slow_pct": 50,
+       "ticks": 30,
+       "type": "field"
+      }
+     ],
+     "id": "snare",
+     "lock_ticks": 0,
+     "needs_los": false,
+     "range": 6,
+     "target": "ground",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 750,
+   "id": "loom",
+   "name": "Loom",
+   "role": "controller",
+   "shape": "hexagon",
+   "sight": 8,
+   "speed_mc": 250
+  },
+  "mend": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 10,
+     "effects": [
+      {
+       "amount": 45,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 4,
+     "target": "enemy",
+     "windup_ticks": 2
+    },
+    {
+     "cooldown_ticks": 60,
+     "effects": [
+      {
+       "amount": 220,
+       "type": "heal"
+      }
+     ],
+     "id": "mend",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 5,
+     "target": "ally",
+     "windup_ticks": 0
+    },
+    {
+     "cooldown_ticks": 110,
+     "effects": [
+      {
+       "type": "cleanse"
+      },
+      {
+       "amount": 180,
+       "ticks": 25,
+       "type": "shield"
+      }
+     ],
+     "id": "aegis",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 5,
+     "target": "ally",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 850,
+   "id": "mend",
+   "name": "Mend",
+   "role": "support",
+   "shape": "circle",
+   "sight": 8,
+   "speed_mc": 250
+  },
+  "quill": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 8,
+     "effects": [
+      {
+       "amount": 85,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 6,
+     "target": "enemy",
+     "windup_ticks": 2
+    },
+    {
+     "cooldown_ticks": 140,
+     "effects": [
+      {
+       "type": "dash"
+      }
+     ],
+     "id": "hop",
+     "lock_ticks": 0,
+     "needs_los": false,
+     "range": 3,
+     "range_mode": "clamp",
+     "target": "ground",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 700,
+   "id": "quill",
+   "name": "Quill",
+   "role": "ranged",
+   "shape": "diamond",
+   "sight": 8,
+   "speed_mc": 250
+  },
+  "rasp": {
+   "abilities": [
+    {
+     "basic": true,
+     "cooldown_ticks": 8,
+     "effects": [
+      {
+       "amount": 110,
+       "type": "damage"
+      }
+     ],
+     "id": "attack",
+     "lock_ticks": 0,
+     "needs_los": true,
+     "range": 1.5,
+     "target": "enemy",
+     "windup_ticks": 2
+    },
+    {
+     "cooldown_ticks": 90,
+     "effects": [
+      {
+       "stun_ticks": 6,
+       "ticks": 8,
+       "type": "parry"
+      }
+     ],
+     "id": "parry",
+     "lock_ticks": 0,
+     "needs_los": false,
+     "range": 0,
+     "target": "self",
+     "windup_ticks": 0
+    }
+   ],
+   "hp": 1000,
+   "id": "rasp",
+   "name": "Rasp",
+   "role": "duelist",
+   "shape": "pentagon",
+   "sight": 8,
+   "speed_mc": 300
+  }
+ },
+ "rules": {
+  "beacon": {
+   "build_per_tick": 1,
+   "decay_per_tick": 1,
+   "drain_per_tick": 2,
+   "owner_decays": true
+  },
+  "blocked_replan_ticks": 5,
+  "default_sight": 8,
+  "max_orders_per_window": 3,
+  "max_waypoints": 8,
+  "message_max_chars": 140,
+  "reveal_ticks": 10,
+  "step_cost_diagonal_mc": 1414,
+  "step_cost_orthogonal_mc": 1000,
+  "teams": [
+   "west",
+   "east"
+  ],
+  "ticks_per_second": 10,
+  "version": "v0",
+  "ward_sight": 5,
+  "ward_ticks": 300
+ }
+}

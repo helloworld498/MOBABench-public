@@ -1,0 +1,21 @@
+{
+ "version": "v0",
+ "teams": ["west", "east"],
+ "ticks_per_second": 10,
+ "step_cost_orthogonal_mc": 1000,
+ "step_cost_diagonal_mc": 1414,
+ "default_sight": 8,
+ "reveal_ticks": 10,
+ "max_orders_per_window": 3,
+ "max_waypoints": 8,
+ "message_max_chars": 140,
+ "blocked_replan_ticks": 5,
+ "ward_sight": 5,
+ "ward_ticks": 300,
+ "beacon": {
+  "build_per_tick": 1,
+  "drain_per_tick": 2,
+  "decay_per_tick": 1,
+  "owner_decays": true
+ }
+}

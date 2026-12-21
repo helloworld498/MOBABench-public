@@ -1,0 +1,16 @@
+{
+ "split": "dev",
+ "seed0": 100000,
+ "seeds": [
+  100000,
+  101499
+ ],
+ "ruleset_hash": "2671de9c6a519e79d3ced89abbabf2d6f4d564979913730eb221c9bd92c8c7a1",
+ "candidates": 1500,
+ "accepted_pairs": 184,
+ "sha256": {
+  "accepted": "dc497321b553677e443d538835fc59696f301653791e76ad981f7d33bb0a020d",
+  "pool": "0bc8370ca689f1c0a7df09ec7b2e60423be09e5212fb7cff3ac6751e4aa73b66",
+  "candidates": "affa19182a9507b6af5db0d4d5c33c00bc273617db77fd288597e6444aed9b94"
+ }
+}

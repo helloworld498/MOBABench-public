@@ -1,0 +1,516 @@
+{
+ "accepted_total": 192,
+ "args": [
+  "--split",
+  "test",
+  "--count",
+  "1500"
+ ],
+ "best_class_by_level_selected": {
+  "cooldown:0": {
+   "front": 51,
+   "side": 32
+  },
+  "cooldown:20": {
+   "front": 8,
+   "side": 23
+  },
+  "cooldown:40": {
+   "front": 13,
+   "side": 17
+  },
+  "cooldown:5": {
+   "front": 13,
+   "side": 0
+  },
+  "cooldown:60": {
+   "front": 18,
+   "side": 21
+  },
+  "cooldown:80": {
+   "front": 15,
+   "side": 17
+  },
+  "tower:corridor": {
+   "front": 0,
+   "side": 25
+  },
+  "tower:exit": {
+   "front": 0,
+   "side": 1
+  },
+  "tower:front": {
+   "front": 2,
+   "side": 69
+  },
+  "tower:front2": {
+   "front": 2,
+   "side": 43
+  }
+ },
+ "candidates": 1500,
+ "construction_attempt_failures": {
+  "distance_conflict:defender_can_reach": 3219,
+  "distance_conflict:engine_rejected": 574,
+  "distance_conflict:placement": 229,
+  "dose_response:dose_geometry": 434,
+  "dose_response:dose_levels": 3327,
+  "dose_response:placement": 527,
+  "geometry_placebo:defender_can_reach": 2728,
+  "geometry_placebo:placement": 294,
+  "reversal_flank:levels": 495,
+  "reversal_flank:long_route_exposed": 272,
+  "reversal_flank:pair_geometry": 57,
+  "reversal_flank:placement": 156,
+  "reversal_lane:levels": 302,
+  "reversal_lane:long_route_exposed": 242,
+  "reversal_lane:pair_geometry": 243,
+  "reversal_lane:placement": 135,
+  "tower_blind:placement": 2,
+  "tower_blind:tower_geometry": 29,
+  "tower_blind:tower_warning": 1,
+  "tower_far:defender_can_reach": 875,
+  "tower_far:placement": 104,
+  "tower_far:tower_geometry": 93,
+  "tower_late:placement": 96,
+  "tower_late:tower_cell_taken": 1,
+  "tower_late:tower_geometry": 798,
+  "tower_late:tower_warning": 2074,
+  "tower_reversal:placement": 5,
+  "tower_reversal:tower_geometry": 69,
+  "tower_reversal:tower_warning": 28
+ },
+ "continuations": [
+  "minimal",
+  "competent"
+ ],
+ "elapsed_s": 3075.5,
+ "enemy_panel": [
+  "peel",
+  "objective_first",
+  "collapse",
+  "interrupt_first"
+ ],
+ "invalid_reasons": {
+  "distance_conflict:defender_can_reach": 86,
+  "dose_response:dose_levels": 98,
+  "geometry_placebo:defender_can_reach": 41,
+  "tower_far:defender_can_reach": 9,
+  "tower_late:tower_warning": 69
+ },
+ "labels": {
+  "accepted:decisive": 22,
+  "accepted:distance_conflict": 61,
+  "accepted:dose_response": 14,
+  "accepted:geometry_placebo": 80,
+  "accepted:sign_reversed": 15,
+  "all_plans_lose": 210,
+  "dominant_plan": 547,
+  "fragile": 11,
+  "invalid": 303,
+  "no_reversal": 48,
+  "not_equivalent": 91,
+  "policy_dependent": 98
+ },
+ "labels_by_fact": {
+  "cooldown": {
+   "accepted:decisive": 22,
+   "accepted:distance_conflict": 16,
+   "accepted:dose_response": 13,
+   "accepted:geometry_placebo": 55,
+   "accepted:sign_reversed": 15,
+   "all_plans_lose": 183,
+   "dominant_plan": 446,
+   "fragile": 10,
+   "invalid": 225,
+   "no_reversal": 30,
+   "not_equivalent": 40,
+   "policy_dependent": 74
+  },
+  "tower": {
+   "accepted:distance_conflict": 45,
+   "accepted:dose_response": 1,
+   "accepted:geometry_placebo": 25,
+   "all_plans_lose": 27,
+   "dominant_plan": 101,
+   "fragile": 1,
+   "invalid": 78,
+   "no_reversal": 18,
+   "not_equivalent": 51,
+   "policy_dependent": 24
+  }
+ },
+ "labels_by_intent": {
+  "distance_conflict": {
+   "accepted:distance_conflict": 16,
+   "all_plans_lose": 1,
+   "invalid": 86,
+   "not_equivalent": 16
+  },
+  "dose_response": {
+   "accepted:dose_response": 13,
+   "all_plans_lose": 6,
+   "invalid": 98
+  },
+  "geometry_placebo": {
+   "accepted:geometry_placebo": 55,
+   "all_plans_lose": 7,
+   "invalid": 41,
+   "not_equivalent": 24
+  },
+  "reversal_flank": {
+   "accepted:decisive": 22,
+   "all_plans_lose": 59,
+   "dominant_plan": 206,
+   "fragile": 6,
+   "no_reversal": 3,
+   "policy_dependent": 33
+  },
+  "reversal_lane": {
+   "accepted:sign_reversed": 15,
+   "all_plans_lose": 110,
+   "dominant_plan": 240,
+   "fragile": 4,
+   "no_reversal": 27,
+   "policy_dependent": 41
+  },
+  "tower_blind": {
+   "accepted:distance_conflict": 45,
+   "all_plans_lose": 6,
+   "not_equivalent": 11
+  },
+  "tower_far": {
+   "accepted:geometry_placebo": 25,
+   "all_plans_lose": 3,
+   "invalid": 9,
+   "not_equivalent": 34
+  },
+  "tower_late": {
+   "accepted:dose_response": 1,
+   "invalid": 69,
+   "not_equivalent": 6
+  },
+  "tower_reversal": {
+   "all_plans_lose": 18,
+   "dominant_plan": 101,
+   "fragile": 1,
+   "no_reversal": 18,
+   "policy_dependent": 24
+  }
+ },
+ "parameter_histograms": {
+  "accepted": {
+   "corridor_rows": {
+    "3": 65,
+    "4": 62,
+    "5": 65
+   },
+   "deadline": {
+    "100": 16,
+    "110": 12,
+    "120": 23,
+    "130": 26,
+    "140": 22,
+    "150": 21,
+    "160": 11,
+    "170": 10,
+    "180": 10,
+    "190": 10,
+    "200": 9,
+    "80": 10,
+    "90": 12
+   },
+   "euclid_def_carry": {
+    "10": 17,
+    "12": 32,
+    "14": 6,
+    "16": 13,
+    "18": 11,
+    "2": 2,
+    "20": 6,
+    "22": 2,
+    "24": 3,
+    "26": 20,
+    "28": 27,
+    "30": 24,
+    "32": 6,
+    "4": 14,
+    "8": 9
+   },
+   "flank_start": {
+    "False": 53,
+    "True": 139
+   },
+   "front_rows": {
+    "10": 71,
+    "6": 8,
+    "7": 25,
+    "8": 33,
+    "9": 55
+   },
+   "geo": {
+    "far": 80,
+    "flank": 35,
+    "lane": 15,
+    "shelf": 16,
+    "tflank": 46
+   },
+   "h": {
+    "13": 15,
+    "14": 13,
+    "15": 50,
+    "16": 51,
+    "17": 41,
+    "18": 22
+   },
+   "layout": {
+    "bar": 192
+   },
+   "level_high": {
+    "40": 30,
+    "5": 13,
+    "60": 42,
+    "80": 36,
+    "None": 71
+   },
+   "level_low": {
+    "0": 90,
+    "20": 31,
+    "None": 71
+   },
+   "path_def_carry": {
+    "12": 40,
+    "16": 22,
+    "20": 15,
+    "24": 19,
+    "28": 51,
+    "32": 26,
+    "8": 19
+   },
+   "t_front": {
+    "100": 6,
+    "50": 2,
+    "60": 6,
+    "70": 51,
+    "80": 76,
+    "90": 51
+   },
+   "t_side": {
+    "100": 11,
+    "110": 9,
+    "40": 2,
+    "50": 19,
+    "60": 59,
+    "70": 49,
+    "80": 24,
+    "90": 19
+   },
+   "third_kit": {
+    "loom": 81,
+    "rasp": 111
+   },
+   "w": {
+    "30": 18,
+    "31": 18,
+    "32": 19,
+    "33": 23,
+    "34": 27,
+    "35": 37,
+    "36": 50
+   },
+   "wall_len": {
+    "16": 2,
+    "17": 7,
+    "18": 15,
+    "19": 13,
+    "20": 22,
+    "21": 25,
+    "22": 23,
+    "23": 30,
+    "24": 35,
+    "25": 12,
+    "26": 8
+   }
+  },
+  "rejected": {
+   "corridor_rows": {
+    "3": 315,
+    "4": 353,
+    "5": 337
+   },
+   "deadline": {
+    "100": 88,
+    "110": 76,
+    "120": 67,
+    "130": 70,
+    "140": 74,
+    "150": 73,
+    "160": 81,
+    "170": 92,
+    "180": 81,
+    "190": 62,
+    "200": 76,
+    "80": 98,
+    "90": 67
+   },
+   "euclid_def_carry": {
+    "10": 89,
+    "12": 75,
+    "14": 114,
+    "16": 165,
+    "18": 236,
+    "2": 1,
+    "20": 126,
+    "22": 53,
+    "24": 17,
+    "26": 11,
+    "28": 30,
+    "30": 22,
+    "32": 3,
+    "4": 16,
+    "8": 47
+   },
+   "flank_start": {
+    "False": 445,
+    "True": 560
+   },
+   "front_rows": {
+    "10": 300,
+    "6": 51,
+    "7": 90,
+    "8": 265,
+    "9": 299
+   },
+   "geo": {
+    "far": 68,
+    "flank": 313,
+    "lane": 422,
+    "shelf": 17,
+    "tflank": 185
+   },
+   "h": {
+    "12": 24,
+    "13": 51,
+    "14": 113,
+    "15": 211,
+    "16": 296,
+    "17": 210,
+    "18": 100
+   },
+   "layout": {
+    "bar": 1005
+   },
+   "level_high": {
+    "40": 17,
+    "5": 6,
+    "60": 344,
+    "80": 416,
+    "None": 222
+   },
+   "level_low": {
+    "0": 629,
+    "20": 154,
+    "None": 222
+   },
+   "path_def_carry": {
+    "12": 117,
+    "16": 436,
+    "20": 260,
+    "24": 42,
+    "28": 42,
+    "32": 23,
+    "8": 85
+   },
+   "t_front": {
+    "100": 32,
+    "50": 2,
+    "60": 26,
+    "70": 307,
+    "80": 430,
+    "90": 208
+   },
+   "t_side": {
+    "100": 231,
+    "110": 118,
+    "120": 3,
+    "40": 2,
+    "50": 67,
+    "60": 218,
+    "70": 210,
+    "80": 72,
+    "90": 84
+   },
+   "third_kit": {
+    "loom": 505,
+    "rasp": 500
+   },
+   "w": {
+    "30": 71,
+    "31": 94,
+    "32": 141,
+    "33": 150,
+    "34": 167,
+    "35": 180,
+    "36": 202
+   },
+   "wall_len": {
+    "16": 6,
+    "17": 19,
+    "18": 54,
+    "19": 80,
+    "20": 142,
+    "21": 171,
+    "22": 156,
+    "23": 177,
+    "24": 120,
+    "25": 55,
+    "26": 25
+   }
+  }
+ },
+ "ruleset_hash": "2671de9c6a519e79d3ced89abbabf2d6f4d564979913730eb221c9bd92c8c7a1",
+ "selected_by_cell": {
+  "decisive": 15,
+  "distance_conflict": 61,
+  "dose_response": 14,
+  "geometry_placebo": 80,
+  "sign_reversed": 15
+ },
+ "selected_policy_rule": {
+  "decisive": {
+   "both_continuations_agree": 15,
+   "loo_only": 14,
+   "strict_policy_clean": 1
+  },
+  "distance_conflict": {
+   "both_continuations_agree": 41,
+   "loo_only": 23,
+   "strict_policy_clean": 38
+  },
+  "dose_response": {
+   "both_continuations_agree": 13,
+   "loo_only": 1,
+   "strict_policy_clean": 13
+  },
+  "geometry_placebo": {
+   "both_continuations_agree": 50,
+   "loo_only": 16,
+   "strict_policy_clean": 64
+  },
+  "sign_reversed": {
+   "both_continuations_agree": 15,
+   "loo_only": 11,
+   "strict_policy_clean": 4
+  }
+ },
+ "selected_total": 185,
+ "selection_notes": [
+  "cooldown/distance_conflict best class: {'front': 9, 'side': 7}",
+  "cooldown/dose_response best class: {'front': 13}",
+  "cooldown/geometry_placebo best class: {'front': 22, 'side': 33}",
+  "tower/distance_conflict best class: {'front': 2, 'side': 43}",
+  "tower/dose_response best class: {'side': 1}",
+  "tower/geometry_placebo best class: {'side': 25}"
+ ],
+ "split": "test"
+}

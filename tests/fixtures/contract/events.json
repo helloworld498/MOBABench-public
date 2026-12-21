@@ -1,0 +1,108 @@
+[
+ {
+  "tick": 120,
+  "type": "order_accepted",
+  "unit": "w1",
+  "order": {
+   "at": 0,
+   "kind": "cast",
+   "ability": "dash",
+   "target": [
+    18,
+    10
+   ]
+  }
+ },
+ {
+  "tick": 120,
+  "type": "order_rejected",
+  "unit": "w3",
+  "order": {
+   "at": 0,
+   "kind": "attack",
+   "target": "e2"
+  },
+  "reason": "target_not_visible"
+ },
+ {
+  "tick": 120,
+  "type": "cast",
+  "src": "w1",
+  "ability": "dash",
+  "target": [
+   18,
+   10
+  ],
+  "from": [
+   17,
+   5
+  ],
+  "to": [
+   18,
+   9
+  ]
+ },
+ {
+  "tick": 131,
+  "type": "attack_hit",
+  "src": "w1",
+  "dst": "e2",
+  "ability": "strike",
+  "amount": 400,
+  "hp": 300
+ },
+ {
+  "tick": 133,
+  "type": "stun",
+  "src": "e1",
+  "dst": "w1",
+  "ability": "bash",
+  "ticks": 12
+ },
+ {
+  "tick": 133,
+  "type": "interrupt",
+  "unit": "w1",
+  "ability": "attack"
+ },
+ {
+  "tick": 133,
+  "type": "shield",
+  "src": "e1",
+  "dst": "e2",
+  "ability": "guard",
+  "amount": 250,
+  "ticks": 30
+ },
+ {
+  "tick": 150,
+  "type": "death",
+  "unit": "e2",
+  "killer": "w1"
+ },
+ {
+  "tick": 118,
+  "type": "sighted",
+  "team": "east",
+  "unit": "w1",
+  "by": "t1"
+ },
+ {
+  "tick": 126,
+  "type": "lost_sight",
+  "team": "east",
+  "unit": "w1"
+ },
+ {
+  "tick": 200,
+  "type": "objective_owner",
+  "objective": "beacon",
+  "owner": "west"
+ },
+ {
+  "tick": 400,
+  "type": "end",
+  "winner": "west",
+  "reason": "beacon_owner_at_deadline"
+ }
+]

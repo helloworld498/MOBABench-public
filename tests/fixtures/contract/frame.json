@@ -1,0 +1,187 @@
+{
+ "tick": 131,
+ "units": [
+  {
+   "id": "w1",
+   "team": "west",
+   "kit": "dart",
+   "pos": [
+    18,
+    11
+   ],
+   "hp": 800,
+   "max_hp": 800,
+   "shield": 0,
+   "alive": true,
+   "stun": 0,
+   "slow": 0,
+   "cd": {
+    "attack": 9,
+    "strike": 79,
+    "dash": 59
+   },
+   "order": {
+    "kind": "attack",
+    "target": "e2"
+   },
+   "action": null,
+   "seen_by": [
+    "east"
+   ]
+  },
+  {
+   "id": "e2",
+   "team": "east",
+   "kit": "quill",
+   "pos": [
+    18,
+    12
+   ],
+   "hp": 300,
+   "max_hp": 700,
+   "shield": 0,
+   "alive": true,
+   "stun": 0,
+   "slow": 0,
+   "cd": {
+    "attack": 0,
+    "hop": 0
+   },
+   "order": {
+    "kind": "attack",
+    "target": "w2"
+   },
+   "action": null,
+   "seen_by": [
+    "west"
+   ]
+  }
+ ],
+ "remembered": [],
+ "projectiles": [
+  {
+   "id": "p3",
+   "team": "east",
+   "src": "e2",
+   "ability": "attack",
+   "pos": [
+    12.5,
+    12.0
+   ],
+   "dir": [
+    -1,
+    0
+   ]
+  }
+ ],
+ "fields": [
+  {
+   "id": "f1",
+   "team": "east",
+   "kind": "slow",
+   "center": [
+    9,
+    9
+   ],
+   "radius": 2,
+   "armed_in": 0,
+   "ticks_left": 20
+  }
+ ],
+ "wards": [
+  {
+   "id": "wd1",
+   "team": "west",
+   "pos": [
+    8,
+    5
+   ],
+   "sight": 5,
+   "ticks_left": 100
+  }
+ ],
+ "structures": [
+  {
+   "id": "t1",
+   "type": "watchtower",
+   "team": "east",
+   "pos": [
+    12,
+    4
+   ],
+   "sight": 6
+  }
+ ],
+ "objectives": [
+  {
+   "id": "beacon",
+   "type": "beacon",
+   "owner": "east",
+   "progress": {
+    "west": 0,
+    "east": 50
+   },
+   "capture_ticks": 50,
+   "cells": [
+    [
+     13,
+     11
+    ],
+    [
+     14,
+     11
+    ],
+    [
+     15,
+     11
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     12
+    ],
+    [
+     15,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     15,
+     13
+    ]
+   ]
+  }
+ ],
+ "vision": {
+  "west": "<hex bitmap>",
+  "east": "<hex bitmap>"
+ },
+ "events": [
+  {
+   "tick": 131,
+   "type": "cast",
+   "src": "w1",
+   "ability": "strike",
+   "target": "e2"
+  },
+  {
+   "tick": 131,
+   "type": "attack_hit",
+   "src": "w1",
+   "dst": "e2",
+   "ability": "strike",
+   "amount": 400,
+   "hp": 300
+  }
+ ]
+}

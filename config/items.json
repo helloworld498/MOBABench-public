@@ -1,0 +1,18 @@
+{
+ "version": "m0",
+ "max_slots": 3,
+ "items": [
+  {"id": "edge", "name": "Edge", "cost": 350,
+   "text": "+20% damage dealt by abilities.",
+   "mods": [{"stat": "damage_pct", "add": 20}]},
+  {"id": "plate", "name": "Plate", "cost": 350,
+   "text": "+250 maximum hp.",
+   "mods": [{"stat": "max_hp", "add": 250}]},
+  {"id": "treads", "name": "Treads", "cost": 250,
+   "text": "+50 move speed (milli-cells per tick).",
+   "mods": [{"stat": "speed_mc", "add": 50}]},
+  {"id": "lens", "name": "Lens", "cost": 200,
+   "text": "+2 sight radius and +1 maximum ward charge.",
+   "mods": [{"stat": "sight", "add": 2}, {"stat": "ward_charges", "add": 1}]}
+ ]
+}

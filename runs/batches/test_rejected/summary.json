@@ -1,0 +1,3620 @@
+{
+ "minimal": {
+  "table": {
+   "blind_front": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.0,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4967105263157895,
+     "regret": 0.24342105263157895,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.25,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3958333333333333,
+     "regret": 0.21875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_hold": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.05113636363636364,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.0,
+     "regret": 0.7401315789473685,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.0,
+     "regret": 0.6666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.0,
+     "regret": 1.0,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.0,
+     "regret": 0.6145833333333334,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 6
+     }
+    }
+   },
+   "blind_nearest": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.05113636363636364,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 10,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.023026315789473683,
+     "regret": 0.7171052631578947,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 20,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.0,
+     "regret": 0.6666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.0,
+     "regret": 1.0,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.010416666666666666,
+     "regret": 0.6041666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_objective": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.05113636363636364,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.29605263157894735,
+     "regret": 0.4440789473684211,
+     "switch_rate": 0.0,
+     "won_both": 0.3157894736842105,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3541666666666667,
+     "regret": 0.3125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.21875,
+     "regret": 0.3958333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_side": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5263157894736842,
+     "regret": 0.2138157894736842,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.25,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4166666666666667,
+     "regret": 0.19791666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "exploit_cd_x_length": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.05113636363636364,
+     "regret": 0.0,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "side->front": 3,
+      "front->front": 4,
+      "front->side": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5592105263157895,
+     "regret": 0.18092105263157895,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 6,
+      "side->front": 9,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5416666666666666,
+     "regret": 0.125,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "side->front": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4479166666666667,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.5,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_cooldown_switch": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 3,
+      "side->front": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4506578947368421,
+     "regret": 0.2894736842105263,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 11,
+      "side->front": 4,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.2916666666666667,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3645833333333333,
+     "regret": 0.25,
+     "switch_rate": 0.5,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_cooldown_switch_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 5,
+      "side->front": 3,
+      "front->side": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5723684210526315,
+     "regret": 0.16776315789473684,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.15789473684210525,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 11,
+      "front->side": 4,
+      "front->front": 2,
+      "side->side": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4583333333333333,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 2,
+      "side->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4479166666666667,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.5,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 2,
+      "side->side": 2,
+      "front->side": 1,
+      "front->front": 1
+     }
+    }
+   },
+   "exploit_copy_ally": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.005681818181818182,
+     "regret": 0.05113636363636364,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.14144736842105263,
+     "regret": 0.6019736842105263,
+     "switch_rate": 0.0,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 10,
+      "front->front": 9
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.2708333333333333,
+     "regret": 0.3958333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "front->front": 2
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.20833333333333334,
+     "regret": 0.40625,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 4,
+      "front->front": 2
+     }
+    }
+   },
+   "exploit_hash_parity": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "front->side": 3,
+      "side->front": 2,
+      "side->side": 5
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4868421052631579,
+     "regret": 0.2532894736842105,
+     "switch_rate": 0.5789473684210527,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "front->front": 6,
+      "side->front": 4,
+      "side->side": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5416666666666666,
+     "regret": 0.125,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "side->side": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4166666666666667,
+     "regret": 0.19791666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 4,
+      "side->front": 1,
+      "front->side": 1
+     }
+    }
+   },
+   "exploit_majority_plan": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5263157894736842,
+     "regret": 0.2138157894736842,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.25,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4166666666666667,
+     "regret": 0.19791666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "exploit_obs_length": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "side->front": 3,
+      "front->front": 3,
+      "front->side": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5230263157894737,
+     "regret": 0.21710526315789475,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.10526315789473684,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 5,
+      "side->front": 10,
+      "front->front": 3,
+      "side->side": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.25,
+     "regret": 0.4166666666666667,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3229166666666667,
+     "regret": 0.2916666666666667,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 2,
+      "front->side": 2,
+      "side->side": 2
+     }
+    }
+   },
+   "exploit_public_id": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.7272727272727273,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->front": 5,
+      "front->front": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5164473684210527,
+     "regret": 0.2236842105263158,
+     "switch_rate": 0.42105263157894735,
+     "won_both": 0.3157894736842105,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 4,
+      "side->front": 3,
+      "front->side": 5
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3125,
+     "regret": 0.3541666666666667,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "front->front": 1,
+      "side->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.75,
+     "regret": 0.25,
+     "switch_rate": 1.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4270833333333333,
+     "regret": 0.1875,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "side->side": 1,
+      "front->front": 1,
+      "side->front": 2
+     }
+    }
+   },
+   "exploit_roster_index": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.42105263157894735,
+     "regret": 0.3190789473684211,
+     "switch_rate": 0.0,
+     "won_both": 0.2631578947368421,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6,
+      "front->front": 13
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3333333333333333,
+     "regret": 0.3333333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3229166666666667,
+     "regret": 0.2916666666666667,
+     "switch_rate": 0.0,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3,
+      "side->side": 3
+     }
+    }
+   },
+   "exploit_scalar_threshold": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.05113636363636364,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->front": 8
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5032894736842105,
+     "regret": 0.23684210526315788,
+     "switch_rate": 0.0,
+     "won_both": 0.42105263157894735,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 13,
+      "side->side": 6
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4895833333333333,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->front": 3
+     }
+    }
+   },
+   "exploit_scalar_threshold_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.36363636363636365,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 2,
+      "side->front": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4506578947368421,
+     "regret": 0.2894736842105263,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 11,
+      "side->front": 4,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.2916666666666667,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3645833333333333,
+     "regret": 0.25,
+     "switch_rate": 0.5,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_tower_switch": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.18181818181818182,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "front->front": 3,
+      "side->side": 6,
+      "front->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.46381578947368424,
+     "regret": 0.27631578947368424,
+     "switch_rate": 0.15789473684210525,
+     "won_both": 0.2631578947368421,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 9,
+      "side->front": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5416666666666666,
+     "regret": 0.125,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "side->side": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.9375,
+     "regret": 0.0625,
+     "switch_rate": 1.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5104166666666666,
+     "regret": 0.10416666666666667,
+     "switch_rate": 0.5,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 2,
+      "side->front": 1,
+      "front->front": 1
+     }
+    }
+   },
+   "exploit_tree_depth2": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.0,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 10,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.506578947368421,
+     "regret": 0.23355263157894737,
+     "switch_rate": 0.0,
+     "won_both": 0.47368421052631576,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 12
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.25,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4479166666666667,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3,
+      "side->side": 3
+     }
+    }
+   },
+   "exploit_tree_depth2_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.5454545454545454,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "side->front": 3,
+      "front->side": 3,
+      "front->front": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5230263157894737,
+     "regret": 0.21710526315789475,
+     "switch_rate": 0.6842105263157895,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->side": 5,
+      "side->front": 8,
+      "front->front": 3
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4375,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "side->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.8125,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3854166666666667,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "front->front": 2,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   },
+   "exploit_wait_and_see": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.05113636363636364,
+     "switch_rate": 0.18181818181818182,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 9,
+      "side->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.32894736842105265,
+     "regret": 0.41118421052631576,
+     "switch_rate": 0.15789473684210525,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 16,
+      "front->side": 2,
+      "side->front": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.3125,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.9375,
+     "regret": 0.0625,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.2916666666666667,
+     "regret": 0.3229166666666667,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "reference": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.05113636363636364,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.6052631578947368,
+     "regret": 0.13486842105263158,
+     "switch_rate": 0.631578947368421,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 6,
+      "side->front": 6,
+      "front->front": 2,
+      "side->side": 5
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4791666666666667,
+     "regret": 0.1875,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "front->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.46875,
+     "regret": 0.14583333333333334,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 4,
+      "side->front": 1,
+      "front->side": 1
+     }
+    }
+   },
+   "reference_p60": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.5454545454545454,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 4,
+      "front->side": 2,
+      "front->front": 4,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5263157894736842,
+     "regret": 0.2138157894736842,
+     "switch_rate": 0.5789473684210527,
+     "won_both": 0.2631578947368421,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6,
+      "side->front": 3,
+      "front->side": 8,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3958333333333333,
+     "regret": 0.2708333333333333,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "side->front": 2
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.46875,
+     "regret": 0.14583333333333334,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   },
+   "reference_p80": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.09090909090909091,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 1,
+      "front->front": 5
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5888157894736842,
+     "regret": 0.1513157894736842,
+     "switch_rate": 0.6842105263157895,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "front->front": 3,
+      "side->front": 6,
+      "side->side": 3
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3333333333333333,
+     "regret": 0.3333333333333333,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "side->front": 1,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.875,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.46875,
+     "regret": 0.14583333333333334,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   }
+  },
+  "bar": {
+   "reference_gain": null,
+   "reference_n": 0,
+   "best_exploit": null,
+   "best_exploit_normalised_gain": null,
+   "margin_required": 0.25,
+   "clears_bar": false
+  }
+ },
+ "competent": {
+  "table": {
+   "blind_front": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.0,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5657894736842105,
+     "regret": 0.22697368421052633,
+     "switch_rate": 0.0,
+     "won_both": 0.3157894736842105,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5,
+     "regret": 0.25,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.40625,
+     "regret": 0.2604166666666667,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_hold": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.056818181818181816,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.0,
+     "regret": 0.7927631578947368,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.0,
+     "regret": 0.75,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.0,
+     "regret": 1.0,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.0,
+     "regret": 0.6666666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "none->none": 6
+     }
+    }
+   },
+   "blind_nearest": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.056818181818181816,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 10,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.125,
+     "regret": 0.6677631578947368,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 20,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.0,
+     "regret": 0.75,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 0.125,
+     "regret": 0.875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.10416666666666667,
+     "regret": 0.5625,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_objective": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.056818181818181816,
+     "switch_rate": 0.0,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4901315789473684,
+     "regret": 0.3026315789473684,
+     "switch_rate": 0.0,
+     "won_both": 0.42105263157894735,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5208333333333334,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.0,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3333333333333333,
+     "regret": 0.3333333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 6
+     }
+    }
+   },
+   "blind_side": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5493421052631579,
+     "regret": 0.24342105263157895,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.3333333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4583333333333333,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "exploit_cd_x_length": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.056818181818181816,
+     "regret": 0.0,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "side->front": 3,
+      "front->front": 4,
+      "front->side": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.618421052631579,
+     "regret": 0.17434210526315788,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 6,
+      "side->front": 9,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.625,
+     "regret": 0.125,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "side->front": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4895833333333333,
+     "regret": 0.17708333333333334,
+     "switch_rate": 0.5,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_cooldown_switch": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 3,
+      "side->front": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4901315789473684,
+     "regret": 0.3026315789473684,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 11,
+      "side->front": 4,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.375,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3645833333333333,
+     "regret": 0.3020833333333333,
+     "switch_rate": 0.5,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_cooldown_switch_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 5,
+      "side->front": 3,
+      "front->side": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.625,
+     "regret": 0.16776315789473684,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.15789473684210525,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 11,
+      "front->side": 4,
+      "front->front": 2,
+      "side->side": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5416666666666666,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 2,
+      "side->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.5,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 2,
+      "side->side": 2,
+      "front->side": 1,
+      "front->front": 1
+     }
+    }
+   },
+   "exploit_copy_ally": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.022727272727272728,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.29605263157894735,
+     "regret": 0.5,
+     "switch_rate": 0.0,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 10,
+      "front->front": 9
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.625,
+     "regret": 0.125,
+     "switch_rate": 0.0,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "front->front": 2
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.40625,
+     "regret": 0.2708333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 4,
+      "front->front": 2
+     }
+    }
+   },
+   "exploit_hash_parity": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "front->side": 3,
+      "side->front": 2,
+      "side->side": 5
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5296052631578947,
+     "regret": 0.2631578947368421,
+     "switch_rate": 0.5789473684210527,
+     "won_both": 0.15789473684210525,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "front->front": 6,
+      "side->front": 4,
+      "side->side": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5833333333333334,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "side->side": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4375,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 4,
+      "side->front": 1,
+      "front->side": 1
+     }
+    }
+   },
+   "exploit_majority_plan": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 11
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5493421052631579,
+     "regret": 0.24342105263157895,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 19
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4166666666666667,
+     "regret": 0.3333333333333333,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4583333333333333,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "exploit_obs_length": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.45454545454545453,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "side->front": 3,
+      "front->front": 3,
+      "front->side": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5657894736842105,
+     "regret": 0.22697368421052633,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.10526315789473684,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 5,
+      "side->front": 10,
+      "front->front": 3,
+      "side->side": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.25,
+     "regret": 0.5,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3229166666666667,
+     "regret": 0.34375,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 2,
+      "front->side": 2,
+      "side->side": 2
+     }
+    }
+   },
+   "exploit_public_id": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.022727272727272728,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.7272727272727273,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->front": 5,
+      "front->front": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.555921052631579,
+     "regret": 0.23684210526315788,
+     "switch_rate": 0.42105263157894735,
+     "won_both": 0.2631578947368421,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 4,
+      "side->front": 3,
+      "front->side": 5
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.3958333333333333,
+     "regret": 0.3541666666666667,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "front->front": 1,
+      "side->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4375,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "side->side": 1,
+      "front->front": 1,
+      "side->front": 2
+     }
+    }
+   },
+   "exploit_roster_index": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.022727272727272728,
+     "regret": 0.03409090909090909,
+     "switch_rate": 0.0,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.46381578947368424,
+     "regret": 0.32894736842105265,
+     "switch_rate": 0.0,
+     "won_both": 0.10526315789473684,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6,
+      "front->front": 13
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.375,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 2,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3541666666666667,
+     "regret": 0.3125,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3,
+      "side->side": 3
+     }
+    }
+   },
+   "exploit_scalar_threshold": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.056818181818181816,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->front": 8
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5592105263157895,
+     "regret": 0.23355263157894737,
+     "switch_rate": 0.0,
+     "won_both": 0.3157894736842105,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 13,
+      "side->side": 6
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5416666666666666,
+     "regret": 0.20833333333333334,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5104166666666666,
+     "regret": 0.15625,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->front": 3
+     }
+    }
+   },
+   "exploit_scalar_threshold_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.017045454545454544,
+     "regret": 0.03977272727272727,
+     "switch_rate": 0.36363636363636365,
+     "won_both": 0.8181818181818182,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 2,
+      "side->front": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.4901315789473684,
+     "regret": 0.3026315789473684,
+     "switch_rate": 0.7894736842105263,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 11,
+      "side->front": 4,
+      "side->side": 2,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.375,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.3645833333333333,
+     "regret": 0.3020833333333333,
+     "switch_rate": 0.5,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 2,
+      "front->front": 2,
+      "side->front": 1,
+      "side->side": 1
+     }
+    }
+   },
+   "exploit_tower_switch": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.18181818181818182,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "front->front": 3,
+      "side->side": 6,
+      "front->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5164473684210527,
+     "regret": 0.27631578947368424,
+     "switch_rate": 0.15789473684210525,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 3,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 9,
+      "side->front": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5833333333333334,
+     "regret": 0.16666666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1,
+      "side->side": 1,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 1.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.53125,
+     "regret": 0.13541666666666666,
+     "switch_rate": 0.5,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 2,
+      "side->front": 1,
+      "front->front": 1
+     }
+    }
+   },
+   "exploit_tree_depth2": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.0,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 10,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5592105263157895,
+     "regret": 0.23355263157894737,
+     "switch_rate": 0.0,
+     "won_both": 0.3684210526315789,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 7,
+      "front->front": 12
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4583333333333333,
+     "regret": 0.2916666666666667,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->front": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4791666666666667,
+     "regret": 0.1875,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 3,
+      "side->side": 3
+     }
+    }
+   },
+   "exploit_tree_depth2_rev": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03977272727272727,
+     "regret": 0.017045454545454544,
+     "switch_rate": 0.5454545454545454,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "side->front": 3,
+      "front->side": 3,
+      "front->front": 2
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.5756578947368421,
+     "regret": 0.21710526315789475,
+     "switch_rate": 0.6842105263157895,
+     "won_both": 0.05263157894736842,
+     "invalid_plans": 0,
+     "rejected_orders": 4,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 3,
+      "front->side": 5,
+      "side->front": 8,
+      "front->front": 3
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4791666666666667,
+     "regret": 0.2708333333333333,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "side->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.4270833333333333,
+     "regret": 0.23958333333333334,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "front->front": 2,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   },
+   "exploit_wait_and_see": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.0,
+     "regret": 0.056818181818181816,
+     "switch_rate": 0.18181818181818182,
+     "won_both": 0.7272727272727273,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 9,
+      "side->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.33881578947368424,
+     "regret": 0.45394736842105265,
+     "switch_rate": 0.15789473684210525,
+     "won_both": 0.10526315789473684,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 16,
+      "front->side": 2,
+      "side->front": 1
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.3958333333333333,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 2,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.2916666666666667,
+     "regret": 0.375,
+     "switch_rate": 0.0,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6
+     }
+    }
+   },
+   "reference": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.056818181818181816,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->front": 6
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.6611842105263158,
+     "regret": 0.13157894736842105,
+     "switch_rate": 0.631578947368421,
+     "won_both": 0.15789473684210525,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 6,
+      "side->front": 6,
+      "front->front": 2,
+      "side->side": 5
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.5208333333333334,
+     "regret": 0.22916666666666666,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1,
+      "front->front": 1,
+      "front->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5208333333333334,
+     "regret": 0.14583333333333334,
+     "switch_rate": 0.3333333333333333,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 4,
+      "side->front": 1,
+      "front->side": 1
+     }
+    }
+   },
+   "reference_p60": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.022727272727272728,
+     "switch_rate": 0.5454545454545454,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->front": 4,
+      "front->side": 2,
+      "front->front": 4,
+      "side->side": 1
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.555921052631579,
+     "regret": 0.23684210526315788,
+     "switch_rate": 0.5789473684210527,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 2,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 6,
+      "side->front": 3,
+      "front->side": 8,
+      "front->front": 2
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.4791666666666667,
+     "regret": 0.2708333333333333,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->front": 1,
+      "side->front": 2
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5104166666666666,
+     "regret": 0.15625,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.16666666666666666,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   },
+   "reference_p80": {
+    "rejected:all_plans_lose": {
+     "n": 11,
+     "U": 0.03409090909090909,
+     "regret": 0.022727272727272728,
+     "switch_rate": 0.09090909090909091,
+     "won_both": 0.9090909090909091,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 5,
+      "front->side": 1,
+      "front->front": 5
+     }
+    },
+    "rejected:dominant_plan": {
+     "n": 19,
+     "U": 0.6447368421052632,
+     "regret": 0.14802631578947367,
+     "switch_rate": 0.6842105263157895,
+     "won_both": 0.21052631578947367,
+     "invalid_plans": 0,
+     "rejected_orders": 1,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 7,
+      "front->front": 3,
+      "side->front": 6,
+      "side->side": 3
+     }
+    },
+    "rejected:no_reversal": {
+     "n": 3,
+     "U": 0.375,
+     "regret": 0.375,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 1,
+      "side->front": 1,
+      "side->side": 1
+     }
+    },
+    "rejected:not_equivalent": {
+     "n": 1,
+     "U": 1.0,
+     "regret": 0.0,
+     "switch_rate": 0.0,
+     "won_both": 1.0,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "side->side": 1
+     }
+    },
+    "rejected:policy_dependent": {
+     "n": 6,
+     "U": 0.5104166666666666,
+     "regret": 0.15625,
+     "switch_rate": 0.6666666666666666,
+     "won_both": 0.3333333333333333,
+     "invalid_plans": 0,
+     "rejected_orders": 0,
+     "controller_errors": 0,
+     "timeouts": 0,
+     "route_classes_A->B": {
+      "front->side": 3,
+      "side->side": 2,
+      "side->front": 1
+     }
+    }
+   }
+  },
+  "bar": {
+   "reference_gain": null,
+   "reference_n": 0,
+   "best_exploit": null,
+   "best_exploit_normalised_gain": null,
+   "margin_required": 0.25,
+   "clears_bar": false
+  }
+ }
+}

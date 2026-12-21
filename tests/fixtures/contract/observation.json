@@ -1,0 +1,361 @@
+{
+ "tick": 120,
+ "time_s": 12.0,
+ "scenario": {
+  "public_id": "S-0001",
+  "deadline_tick": 400
+ },
+ "you": {
+  "id": "w1",
+  "team": "west",
+  "kit": "dart",
+  "pos": [
+   17,
+   5
+  ],
+  "hp": 800,
+  "max_hp": 800,
+  "shield": 0,
+  "alive": true,
+  "stun": 0,
+  "slow": 0,
+  "cd": {
+   "attack": 0,
+   "strike": 0,
+   "dash": 14
+  },
+  "order": {
+   "kind": "move",
+   "path": [
+    [
+     20,
+     5
+    ],
+    [
+     20,
+     9
+    ]
+   ]
+  },
+  "action": null
+ },
+ "allies": [
+  {
+   "id": "w2",
+   "team": "west",
+   "kit": "anvil",
+   "pos": [
+    11,
+    12
+   ],
+   "hp": 1040,
+   "max_hp": 1200,
+   "shield": 0,
+   "alive": true,
+   "stun": 0,
+   "slow": 0,
+   "cd": {
+    "attack": 3,
+    "bash": 0,
+    "guard": 0
+   },
+   "order": {
+    "kind": "attack",
+    "target": "e3"
+   },
+   "action": {
+    "ability": "attack",
+    "target": "e3",
+    "windup_left": 2
+   }
+  },
+  {
+   "id": "w3",
+   "team": "west",
+   "kit": "quill",
+   "pos": [
+    8,
+    13
+   ],
+   "hp": 700,
+   "max_hp": 700,
+   "shield": 0,
+   "alive": true,
+   "stun": 0,
+   "slow": 0,
+   "cd": {
+    "attack": 5,
+    "hop": 0
+   },
+   "order": {
+    "kind": "attack",
+    "target": "e3"
+   },
+   "action": null
+  }
+ ],
+ "enemies_visible": [
+  {
+   "id": "e3",
+   "team": "east",
+   "kit": "dart",
+   "pos": [
+    13,
+    12
+   ],
+   "hp": 545,
+   "max_hp": 800,
+   "shield": 0,
+   "alive": true,
+   "stun": 0,
+   "slow": 0,
+   "action": {
+    "ability": "attack",
+    "target": "w2",
+    "windup_left": 0
+   },
+   "known_cooldowns": {
+    "strike": {
+     "basis": "observed",
+     "last_seen_cast_tick": 95,
+     "ready_in_ticks": 55
+    },
+    "dash": {
+     "basis": "unknown"
+    }
+   }
+  }
+ ],
+ "enemies_remembered": [
+  {
+   "id": "e1",
+   "kit": "anvil",
+   "last_seen_pos": [
+    16,
+    12
+   ],
+   "last_seen_tick": 88,
+   "last_seen_hp": 1200,
+   "known_cooldowns": {
+    "bash": {
+     "basis": "observed",
+     "last_seen_cast_tick": -40,
+     "ready_in_ticks": 0
+    },
+    "guard": {
+     "basis": "unknown"
+    }
+   }
+  },
+  {
+   "id": "e2",
+   "kit": "quill",
+   "last_seen_pos": [
+    18,
+    12
+   ],
+   "last_seen_tick": 88,
+   "last_seen_hp": 700,
+   "known_cooldowns": {
+    "hop": {
+     "basis": "unknown"
+    }
+   }
+  }
+ ],
+ "projectiles": [],
+ "fields": [],
+ "wards": [],
+ "structures": [
+  {
+   "id": "t1",
+   "type": "watchtower",
+   "team": "east",
+   "pos": [
+    12,
+    4
+   ],
+   "sight": 6
+  }
+ ],
+ "objectives": [
+  {
+   "id": "beacon",
+   "type": "beacon",
+   "owner": "east",
+   "progress": {
+    "west": 0,
+    "east": 50
+   },
+   "capture_ticks": 50,
+   "cells": [
+    [
+     13,
+     11
+    ],
+    [
+     14,
+     11
+    ],
+    [
+     15,
+     11
+    ],
+    [
+     13,
+     12
+    ],
+    [
+     14,
+     12
+    ],
+    [
+     15,
+     12
+    ],
+    [
+     13,
+     13
+    ],
+    [
+     14,
+     13
+    ],
+    [
+     15,
+     13
+    ]
+   ]
+  }
+ ],
+ "visible_cells": "<hex bitmap, row-major, w*h bits, bit=1 means your team sees the cell>",
+ "trail": {
+  "w1": [
+   [
+    14,
+    5
+   ],
+   [
+    14,
+    5
+   ],
+   [
+    15,
+    5
+   ],
+   [
+    15,
+    5
+   ],
+   [
+    15,
+    5
+   ],
+   [
+    16,
+    5
+   ],
+   [
+    16,
+    5
+   ],
+   [
+    16,
+    5
+   ],
+   [
+    17,
+    5
+   ],
+   [
+    17,
+    5
+   ]
+  ],
+  "e3": [
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ],
+   [
+    13,
+    12
+   ]
+  ]
+ },
+ "events": [
+  {
+   "tick": 113,
+   "type": "attack_hit",
+   "src": "w2",
+   "dst": "e3",
+   "ability": "attack",
+   "amount": 70,
+   "hp": 545
+  }
+ ],
+ "messages": [
+  {
+   "tick": 110,
+   "from": "w2",
+   "text": "Engaging at the beacon."
+  }
+ ],
+ "feedback": [
+  {
+   "tick": 110,
+   "status": "accepted",
+   "order": {
+    "at": 0,
+    "kind": "move",
+    "path": [
+     [
+      20,
+      5
+     ],
+     [
+      20,
+      9
+     ]
+    ]
+   }
+  }
+ ],
+ "available": {
+  "attack": true,
+  "strike": true,
+  "dash": false
+ }
+}

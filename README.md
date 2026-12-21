@@ -123,12 +123,6 @@ deviation from it, and what a rebuilt version would need.
 Heroes, items, maps and rules are JSON in `config/`, so most balance changes need
 no code.
 
-## How it was made
-
-The code, documentation and review were produced largely by AI coding agents
-(Claude) under human direction. The adversarial review described in the design
-document was also done by an AI agent, not by outside researchers.
-
 ## License
 
 [MIT](LICENSE)

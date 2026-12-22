@@ -161,3 +161,11 @@ def test_state_kept_on_the_agent_object_does_not_survive_a_match():
                             scenario=WORLD_A, condition="control", out_dir=False, save_replays=False)
         total += record["summary"]["west"]["mean_u"]
     assert total / 6 <= 0.5            # chance is 0.25; with the leak it was 0.92
+
+
+def test_no_two_matches_of_a_series_share_a_seed_and_series_can_be_compared():
+    def seeds(seed):
+        out = []
+        series(n_matches=3, seed=seed, on_match=lambda k, replay, _m: out.append(replay["header"]["seed"]))
+        return out
+    assert seeds(0) == [1, 2, 3] == seeds(0) and seeds(4) == [4001, 4002, 4003]

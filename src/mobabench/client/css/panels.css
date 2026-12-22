@@ -152,7 +152,7 @@ details.panel.lane { border-left: 3px solid #cdb4ff; }
 .mstat b.gold { color: #f2e3a0; }
 .mstat .meter.xp { height: 3px; margin-top: 2px; }
 .mstat .meter.xp > i { background: #9ad0ff; }
-.item-slots { display: flex; gap: 4px; margin-top: 5px; }
+.item-slots { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; margin-top: 5px; }
 .slot { flex: 1; text-align: center; border: 1px dashed var(--line2); border-radius: 3px; font-size: 11px; color: var(--faint); padding: 1px 2px; }
 .slot.full { border: 1px solid #f2e3a0; color: #f2e3a0; }
 .shop { display: grid; gap: 3px; }
@@ -165,3 +165,12 @@ details.panel.lane { border-left: 3px solid #cdb4ff; }
 .inline-label { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; }
 .mini-select { padding: 0 3px; font-size: 11.5px; }
 .stage-status .seg.camera button { margin-left: -1px; }
+
+/* live matches */
+.thoughts-panel { max-height: 34%; overflow-y: auto; }
+.thoughts { display: grid; gap: 8px; }
+.thought { overflow-wrap: anywhere; }
+.thought-msg { font-weight: 600; }
+.thought-notes { color: var(--dim); white-space: pre-wrap; }
+.chip.live-live { border-color: #ff6b6b; color: #ff6b6b; }
+.cmd { display: block; margin-top: 6px; user-select: all; overflow-wrap: anywhere; }

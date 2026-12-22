@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from .grid import get_grid
-from .ruleset import canonical_json, content_hash, effective_stats
+from .ruleset import STRUCTURES, canonical_json, content_hash, effective_stats
 
 
 class Unit:
@@ -75,7 +75,7 @@ class Unit:
         return out
 
 
-SOLID_KINDS = ("tower", "core")
+SOLID_KINDS = STRUCTURES
 
 
 def _plain(obj):
@@ -94,6 +94,19 @@ def _cell(v, what):
             and all(isinstance(n, int) and not isinstance(n, bool) for n in v)):
         raise ValueError("%s: expected [x, y], got %r" % (what, v))
     return (v[0], v[1])
+
+
+def _message_senders(sim, spec):
+    """Heroes whose messages are delivered; None (no such setting) means all of them."""
+    if spec is None:
+        return None
+    if not isinstance(spec, dict) or set(spec) != set(sim.teams):
+        raise ValueError("message_senders must list the senders of each team")
+    for team, ids in spec.items():
+        if not isinstance(ids, list) or any(
+                uid not in sim.hero_ids or sim.units[uid].team != team for uid in ids):
+            raise ValueError("message_senders: %r may only list heroes of that team" % team)
+    return {team: sorted(set(ids)) for team, ids in spec.items()}
 
 
 def build_state(sim) -> None:
@@ -160,6 +173,7 @@ def build_state(sim) -> None:
     sim.hero_ids = [uid for uid in sim.order_ids if sim.units[uid].kind == "hero"]
     sim.projectiles = []
     sim.next_projectile = 1
+    sim.senders = _message_senders(sim, sc.get("message_senders"))
     sim.delays = {}
     for key, n in (sc.get("order_delay_ticks") or {}).items():
         n = int(n)
@@ -248,6 +262,7 @@ def canonical_state(sim) -> dict:
     if sim.projectiles:
         out["projectiles"] = [[p["id"], p["src"].id, p["ability"], p["x"], p["y"],
                                _plain(p["target"]), p["pct"], p["start"]]
+                              + ([] if p["power"] is None else [p["power"]])
                               for p in sim.projectiles]
     if sim.match is not None:
         out["match"] = sim.match.canonical()

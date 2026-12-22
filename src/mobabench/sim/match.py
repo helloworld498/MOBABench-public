@@ -11,12 +11,16 @@ from __future__ import annotations
 
 from bisect import insort
 
-from . import match_ai
+from . import match_ai, shop
+from .combat import Combat
 from .match_bounty import BountyMixin
+from .mechanics import Mechanics
+from .neutrals import Neutrals
 from .grid import in_range
 from .orders import set_hold
-from .ruleset import effective_stats
+from .ruleset import STRUCTURES, effective_stats
 from .state import Unit
+from .structures import Defences
 
 NEUTRAL = "neutral"
 
@@ -29,9 +33,14 @@ class MatchState(BountyMixin):
         spec = sim.scenario["match"]
         grid = sim.grid
         self.cfg = cfg
+        self.mech = Mechanics(cfg.get("mechanics"))
         items = sim.rules.get("items") or {}
-        self.items = {it["id"]: it for it in items.get("items", [])}
-        self.max_slots = int(items.get("max_slots", 3))
+        self.shop = self.mech.on.get("shop")
+        self.items = shop.load(items["items"]) if self.shop else {
+            it["id"]: it for it in items.get("items", [])}
+        self.max_slots = self.shop["max_slots"] if self.shop else int(items.get("max_slots", 3))
+        self.combat = Combat(self.mech.on, self.items) if any(
+            self.mech.on.get(k) for k in ("resistances", "mana", "shop")) else None
         self.lanes = []
         for ln in spec.get("lanes", []):
             path = [(int(c[0]), int(c[1])) for c in ln["path"]]
@@ -60,7 +69,8 @@ class MatchState(BountyMixin):
             boss = bool(c.get("boss"))
             self.sites.append({"id": c["id"], "pos": (int(c["pos"][0]), int(c["pos"][1])),
                                "kit": c["kit"], "boss": boss, "unit": None, "n": 0,
-                               "next": cfg["boss"]["first_spawn_tick"] if boss else 0})
+                               "next": cfg["boss"]["first_spawn_tick"] if boss else 0,
+                               **({"type": c["type"]} if "type" in c else {})})
         self.pending = []                  # minions waiting to spawn: [tick, team, lane, kit]
         self.next_wave = cfg["waves"]["first_tick"]
         self.wave = 0
@@ -69,7 +79,9 @@ class MatchState(BountyMixin):
         self.buff = {t: 0 for t in sim.teams}
         self.stats = {t: {"kills": 0, "deaths": 0, "towers": 0, "minions": 0, "camps": 0,
                           "wardens": 0, "gold_earned": 0} for t in sim.teams}
+        self.neutrals = Neutrals(self, sim) if any("type" in s for s in self.sites) else None
         self.corpses = []                  # [purge tick, unit id]
+        self.calls = []                    # (hero, allied hero it hit) on this tick, for tower_aggression
         self.dying = {}                    # id -> level of units dying on the current tick
         self.log = {"assignments": {}, "track": {}}
         sim.visible[NEUTRAL] = set()
@@ -78,7 +90,8 @@ class MatchState(BountyMixin):
         sim.known_casts[NEUTRAL] = {}
         self.cores = {}
         self.struct_ids = [uid for uid in sim.order_ids
-                           if sim.units[uid].kind in ("tower", "core")]
+                           if sim.units[uid].kind in STRUCTURES]
+        self.kits = {uid: sim.kits[sim.units[uid].kit] for uid in self.struct_ids}      # of the structures
         specs = {s["id"]: s for s in sim.scenario["units"]}
         lv = cfg["levels"]
         for uid in sim.order_ids:
@@ -93,16 +106,21 @@ class MatchState(BountyMixin):
                        "respawn": None, "spawn": tuple(s.get("spawn", s["pos"])),
                        "hit_hero": -1000, "hurt": -1000, "hurt_by": {}, "died": None,
                        "kills": 0, "deaths": 0, "assists": 0}
+                if self.combat is not None:
+                    self.combat.setup(sim, u)
                 if u.assignment is not None:
                     self.log["assignments"][uid] = {
                         "cell": list(u.assignment), "reached_tick": None, "left_tick": None,
                         "left_pos": None, "went": None}
             else:
                 u.m = {"lane": s.get("lane"), "died": None}
+                if "tier" in s:
+                    u.m["tier"] = s["tier"]
                 if u.kind == "core":
                     self.cores[u.team] = u
         if set(self.cores) != set(sim.teams):
             raise ValueError("a match needs exactly one core per team")
+        self.defences = Defences(self, sim)
 
     # ------------------------------------------------------------- queries
     def other(self, sim, team):
@@ -127,7 +145,9 @@ class MatchState(BountyMixin):
         return {"pending": self.pending, "next_wave": self.next_wave, "wave": self.wave,
                 "counter": self.counter, "next_ward": self.next_ward, "buff": self.buff,
                 "sites": [[s["id"], s["next"], s["unit"], s["n"]] for s in self.sites],
-                "stats": self.stats, "corpses": self.corpses}
+                "stats": self.stats, "corpses": self.corpses, **({"calls": [list(c) for c in self.calls]} if self.calls else {}),
+                **({} if self.neutrals is None else {"neutrals": self.neutrals.canonical()}),
+                **self.defences.canonical()}
 
     def report(self, sim) -> dict:
         """Evaluator-side summary. Never shown to a controller."""
@@ -146,6 +166,8 @@ class MatchState(BountyMixin):
         kind = raw["kind"]
         if kind == "recall":
             return {"kind": "recall"}, None
+        if self.shop and kind in shop.ORDERS:
+            return shop.normalize(self, raw)
         if kind == "buy":
             item = raw.get("item")
             if not isinstance(item, str):
@@ -166,6 +188,8 @@ class MatchState(BountyMixin):
         m = unit.m
         if kind == "recall":
             return "already_in_base" if self.in_base(unit) else None
+        if self.shop and kind in shop.ORDERS:
+            return shop.check(sim, self, unit, order)
         if kind == "buy":
             if not self.in_base(unit):
                 return "not_in_base"
@@ -187,6 +211,9 @@ class MatchState(BountyMixin):
 
     def apply_instant(self, sim, unit, order) -> None:
         m = unit.m
+        if self.shop and order["kind"] in shop.ORDERS:
+            shop.apply(sim, self, unit, order)
+            return
         if order["kind"] == "buy":
             item = self.items[order["item"]]
             kit = sim.kits[unit.kit]
@@ -218,6 +245,7 @@ class MatchState(BountyMixin):
             for uid in sim.hero_ids:
                 units[uid].m["gold"] += eco["passive_gold"]
                 self.stats[units[uid].team]["gold_earned"] += eco["passive_gold"]
+        self.defences.restore(self, sim)
         heal = cfg["base"]["heal_pct_per_tick"]
         calm = tick - cfg["base"]["combat_ticks"]
         for uid in sim.hero_ids:
@@ -249,19 +277,27 @@ class MatchState(BountyMixin):
                     h.hp = min(st["max_hp"], h.hp + st["max_hp"] * heal // 100)
                 if m["wards"] < st["ward_max"]:
                     m["wards"] = st["ward_max"]
+            if self.combat is not None:
+                self.combat.tick_hero(sim, h, h.pos in self.bases[h.team])
         w = cfg["waves"]
         if tick == self.next_wave:
             self.wave += 1
             self.next_wave += w["interval_ticks"]
             for li in range(len(self.lanes)):
                 for t in sim.teams:
-                    for k, kit in enumerate(w["composition"]):
+                    for k, kit in enumerate(self.mech.composition(tick, w)
+                                            + ([] if self.neutrals is None else self.neutrals.reinforcement(t, self.wave))
+                                            + self.defences.reinforcement(self, sim, t, li)):
                         self.pending.append([tick + k * w["stagger_ticks"], t, li, kit])
             sim.emit("wave", sim.teams, wave=self.wave, next_wave_tick=self.next_wave)
         if self.pending and any(p[0] <= tick for p in self.pending):
             occ = occ or self._occ(sim)
             self._spawn_minions(sim, occ)
+        if self.neutrals is not None:
+            self.neutrals.tick(sim, self, lambda: occ or self._occ(sim))
         for i, s in enumerate(self.sites):
+            if "type" in s:
+                continue
             if s["unit"] is None and s["next"] is not None and s["next"] <= tick:
                 occ = occ or self._occ(sim)
                 if s["pos"] in occ:
@@ -334,8 +370,8 @@ class MatchState(BountyMixin):
     def _occ(self, sim) -> set:
         return {sim.units[i].pos for i in sim.order_ids if sim.units[i].alive}
 
-    def _add_unit(self, sim, uid, team, kit, kind, pos, m):
-        u = Unit({"id": uid, "team": team, "kit": kit, "kind": kind, "pos": list(pos)},
+    def _add_unit(self, sim, uid, team, kit, kind, pos, m, mods=()):
+        u = Unit({"id": uid, "team": team, "kit": kit, "kind": kind, "pos": list(pos), "mods": mods},
                  sim.kits[kit], sim.teams.index(team) if team in sim.teams else 0)
         u.m = m
         sim.units[uid] = u
@@ -374,6 +410,8 @@ class MatchState(BountyMixin):
         h.lock_until = 0
         h.windup = None
         set_hold(h)
+        if self.combat is not None:
+            self.combat.respawned(sim, h)
         m["respawn"] = None
         m["died"] = None
         for known in sim.known_dead.values():
@@ -400,7 +438,10 @@ class MatchState(BountyMixin):
                     continue
             self.counter[team] += 1
             uid = "%sm%04d" % (team[0], self.counter[team])
+            extra, mods = self.mech.minion(tick, kit, self.cfg["economy"])
+            if self.neutrals is not None:
+                mods = self.neutrals.minion_mods(team, sim.kits[kit], mods)
             self._add_unit(sim, uid, team, kit, "minion", cell,
-                           {"lane": li, "wp": 1, "died": None})
+                           {"lane": li, "wp": 1, "died": None, **extra}, mods)
             occ.add(cell)
         self.pending = keep

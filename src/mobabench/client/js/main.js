@@ -1,10 +1,11 @@
-// Entry point: picks the transport, loads /api/meta, builds the three modes and routes
+// Entry point: picks the transport, loads /api/meta, builds the modes and routes
 // tabs and keyboard shortcuts to the active one.
 import { createApi } from './api.js';
 import { el, isTyping } from './util.js';
 import { Hud } from './ui/hud.js';
 import { PlayMode } from './modes/play.js';
 import { ReplayMode } from './modes/replay.js';
+import { LiveMode } from './modes/live.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -43,6 +44,7 @@ async function boot() {
 
   const modes = {
     play: new PlayMode(app),
+    live: new LiveMode(app),
     replay: new ReplayMode(app, { paired: false }),
     paired: new ReplayMode(app, { paired: true }),
   };

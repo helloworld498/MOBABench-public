@@ -10,29 +10,32 @@ The ledger file contains no credentials.
 """
 from __future__ import annotations
 
+import functools
 import json
 import os
+import threading
 import time
 from pathlib import Path
+
+from mobabench.sim.runner import FatalControllerError
 
 ROOT = Path(__file__).resolve().parents[3]
 LEDGER_PATH = ROOT / "runs" / "api" / "ledger.json"
 HARD_LIMIT_USD = 10.00
 
-# USD per million tokens, from Anthropic's price list as of 2026-11-03. Check
-# current prices before relying on the ledger. cache_write is the 5-minute rate (1.25x input).
-# Where a cache-read price was not listed, the full input price is used so the
-# ledger can only over-count.
+# USD per million tokens, from Anthropic's price list as of 2026-11-03 (Haiku 5.5's cache-read
+# price as of 2026-12-21, for prompts up to 100,000 tokens). Check current prices before relying
+# on the ledger. cache_write is the 5-minute rate (1.25x input).
 PRICES = {
     "claude-opus-5-5": {"input": 4.00, "output": 20.00, "cache_read": 0.20, "cache_write": 5.00},
     "claude-sonnet-5-5": {"input": 2.00, "output": 10.00, "cache_read": 0.10, "cache_write": 2.50},
-    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.10, "cache_write": 0.125},
+    "claude-haiku-5-5": {"input": 0.10, "output": 0.50, "cache_read": 0.01, "cache_write": 0.125},
     "claude-fable-5-2": {"input": 8.00, "output": 40.00, "cache_read": 0.20, "cache_write": 10.00},
 }
 
 
-class BudgetError(RuntimeError):
-    """Raised when a call would exceed the limit or spend cannot be tracked."""
+class BudgetError(FatalControllerError):
+    """Raised when a call would exceed the limit or spend cannot be tracked. Stops the run."""
 
 
 def cost_usd(model: str, usage: dict) -> float:
@@ -58,13 +61,22 @@ def worst_case_usd(model: str, est_input_tokens: int, max_tokens: int) -> float:
 
 
 def estimate_tokens(text: str) -> int:
-    """Deliberately pessimistic offline estimate (about 3 characters per token)."""
-    return len(text) // 3 + 16
+    """Pessimistic offline estimate."""
+    return len(text) // 2 + 16
+
+
+def _locked(method):
+    @functools.wraps(method)
+    def inner(self, *args, **kwargs):
+        with self._lock:
+            return method(self, *args, **kwargs)
+    return inner
 
 
 class Ledger:
     def __init__(self, path: Path = LEDGER_PATH, limit_usd: float = HARD_LIMIT_USD):
         self.path = Path(path)
+        self._lock = threading.RLock()   # seats of one boundary call concurrently
         self.limit = min(float(limit_usd), HARD_LIMIT_USD)
         self.data = {"limit_usd": self.limit, "spent_usd": 0.0, "reserved_usd": 0.0,
                      "calls": 0, "failed_calls": 0, "by_model": {}, "by_batch": {}}
@@ -97,13 +109,15 @@ class Ledger:
     def reserve(self, model: str, est_input_tokens: int, max_tokens: int) -> float:
         """Hold the worst-case cost of one call; raises if it would cross the limit."""
         hold = worst_case_usd(model, est_input_tokens, max_tokens)
-        if hold > self.remaining + 1e-12:
-            raise BudgetError(
-                f"call could cost up to ${hold:.4f} but only ${self.remaining:.4f} of the "
-                f"${self.limit:.2f} limit remains (spent ${self.spent:.4f})")
-        self.data["reserved_usd"] = float(self.data["reserved_usd"]) + hold
+        with self._lock:
+            if hold > self.remaining + 1e-12:
+                raise BudgetError(
+                    f"call could cost up to ${hold:.4f} but only ${self.remaining:.4f} of the "
+                    f"${self.limit:.2f} limit remains (spent ${self.spent:.4f})")
+            self.data["reserved_usd"] = float(self.data["reserved_usd"]) + hold
         return hold
 
+    @_locked
     def settle_unconfirmed(self, hold: float, model: str, batch: str = "") -> float:
         """The request was sent but no usable response came back, so it may have
         been billed. Count the whole reservation as spent (upper bound)."""
@@ -118,6 +132,7 @@ class Ledger:
         self._save()
         return hold
 
+    @_locked
     def settle(self, hold: float, model: str, usage: dict | None, batch: str = "") -> float:
         """Release a reservation and record actual spend. `usage=None` means the
         request failed before any billable response was produced."""

@@ -1,0 +1,32 @@
+{
+ "version": "m3.1",
+ "not_yet_in_play": {
+  "note": "Decided for later and never loaded into a ruleset.",
+  "warden_empowered_recall_ticks": 30
+ },
+ "kits": [
+  {"id": "tower_outer", "name": "Outer tower", "role": "structure", "shape": "tower", "hp": 3000, "speed_mc": 0, "sight": 8,
+   "resist": {"plating": 60, "insulation": 60, "plating_per_minute": 4, "insulation_per_minute": 4},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 6.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 10, "needs_los": true, "projectile_speed_mc": 900,
+                  "effects": [{"type": "damage", "amount": 110}]}]},
+  {"id": "tower_inner", "name": "Inner tower", "role": "structure", "shape": "tower", "hp": 3000, "speed_mc": 0, "sight": 8,
+   "resist": {"plating": 50, "insulation": 50, "plating_per_minute": 3, "insulation_per_minute": 3},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 6.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 10, "needs_los": true, "projectile_speed_mc": 900,
+                  "effects": [{"type": "damage", "amount": 110}]}]},
+  {"id": "tower_base", "name": "Base tower or core tower", "role": "structure", "shape": "tower", "hp": 3000, "speed_mc": 0, "sight": 8,
+   "resist": {"plating": 40, "insulation": 40, "plating_per_minute": 2.5, "insulation_per_minute": 2.5},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 6.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 10, "needs_los": true, "projectile_speed_mc": 900,
+                  "effects": [{"type": "damage", "amount": 110}]}]},
+  {"id": "inhibitor", "name": "Inhibitor", "role": "structure", "shape": "core", "hp": 2500, "speed_mc": 0, "sight": 8,
+   "resist": {"plating": 30, "insulation": 30, "plating_per_minute": 2, "insulation_per_minute": 2}, "abilities": []},
+  {"id": "core_guarded", "name": "Core", "role": "structure", "shape": "core", "hp": 5000, "speed_mc": 0, "sight": 8,
+   "resist": {"plating": 10, "insulation": 10, "plating_per_minute": 1, "insulation_per_minute": 1}, "abilities": []},
+  {"id": "minion_super", "name": "Super minion", "role": "minion", "shape": "dot", "hp": 900, "speed_mc": 220, "sight": 5,
+   "resist": {"plating": 35, "insulation": 25},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 10, "needs_los": true, "effects": [{"type": "damage", "amount": 65}]}]}
+ ]
+}

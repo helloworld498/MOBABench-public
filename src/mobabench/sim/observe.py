@@ -10,7 +10,7 @@ import copy
 import json
 
 from . import match_view
-from .orders import public_order
+from .orders import locked, public_order
 from .perception import true_seen_by
 from .projectiles import visible_projectiles
 from .ruleset import effective_stats
@@ -124,6 +124,8 @@ def _fields(sim, team) -> list:
             mask = sim.vision[team]
             if not any(mask & grid.bit(c) for c in f["cells"]):
                 continue
+            if f["team"] == "neutral" and not sim.match.neutrals.shows(sim, team, f):
+                continue
         out.append({"id": f["id"], "team": f["team"], "kind": f["kind"],
                     "ability": f["ability"], "center": list(f["center"]),
                     "radius": _radius(f["radius2"]),
@@ -223,6 +225,8 @@ def build_static(sim, unit_id: str) -> dict:
         "message_max_chars": sim.rules["message_max_chars"],
         "order_syntax": _order_syntax(sim, u),
     }
+    if sim.senders is not None:
+        out["can_send_messages"] = sim.can_send(unit_id)
     if sim.delays:      # public handicap: ticks added to every order's delivery
         out["order_delay_ticks"] = {uid: sim.delays.get(uid, 0) for uid in sim.hero_ids}
     if sim.match is not None:
@@ -269,7 +273,9 @@ def build_observation(sim, unit_id: str) -> dict:
         "messages": [dict(m) for m in sim.inbox
                      if m["from"] != unit_id and units[m["from"]].team == team],
         "feedback": copy.deepcopy(sim.feedback[unit_id]),
-        "available": {aid: bool(u.alive and u.ready[aid] <= tick and u.lock_until <= tick)
+        "available": {aid: bool(u.alive and not locked(u, kit["abilities"][aid]) and u.ready[aid] <= tick and u.lock_until <= tick and (
+            sim.match is None or sim.match.combat is None
+            or sim.match.combat.affordable(u, kit["abilities"][aid])))
                       for aid in kit["ability_order"]},
     }
     if sim.match is not None:

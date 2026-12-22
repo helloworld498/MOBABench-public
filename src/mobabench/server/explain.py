@@ -107,7 +107,7 @@ def match_markers(frames: list[dict]) -> dict:
             out["first_death"] = tick
         elif kind == "structure_destroyed" and ev.get("kind") == "tower" and out["first_tower"] is None:
             out["first_tower"] = tick
-        elif kind == "objective_taken" and out["warden"] is None:
+        elif kind == "objective_taken" and ev.get("objective") == "warden" and out["warden"] is None:
             out["warden"] = tick
         elif kind == "structure_destroyed" and ev.get("kind") == "core" and out["core"] is None:
             out["core"] = tick
@@ -121,9 +121,14 @@ def explain_match(frames: list[dict], result: dict | None) -> list[str]:
         kind, tick = ev.get("type"), ev.get("tick", 0)
         if kind == "structure_destroyed":
             lines.append(f"{_t(tick)}  {ev.get('team')} loses {ev.get('kind')} {ev.get('unit')}.")
+        elif kind == "structure_restored":
+            lines.append(f"{_t(tick)}  {ev.get('kind')} {ev.get('unit')} of {ev.get('team')} stands again.")
         elif kind == "objective_taken":
-            lines.append(f"{_t(tick)}  {ev.get('team')} takes the {ev.get('objective')} "
-                         f"(damage bonus for {_t(ev.get('buff_ticks', 0))}).")
+            name = " ".join(x for x in (ev.get("convergence_variant"), ev.get("objective")) if x)
+            lines.append(f"{_t(tick)}  {ev.get('team')} takes the {name}"
+                         + (f" (buff for {_t(ev['buff_ticks'])})" if ev.get("buff_ticks") else "") + ".")
+        elif kind == "ascension":
+            lines.append(f"{_t(tick)}  {ev.get('team')} achieves Ascension ({' + '.join(ev.get('variants', []))}).")
         elif kind == "death" and _hero(ev.get("unit", "")):
             killer = ev.get("killer")
             side = "west" if ev["unit"][0] == "e" else "east"

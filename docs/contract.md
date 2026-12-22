@@ -84,7 +84,9 @@ An action for one unit at one boundary:
     of range are rejected. Dashes move toward the target cell up to their range
     and stop before walls and units.
   * `hold` — stop. Never auto-attacks.
-  * `ward`, `recall`, `buy` (lane matches only).
+  * `ward`, `recall`, `buy` (lane matches only); with a farming mode (rules m2 and later)
+    `attack_once` — `target` as for `attack`, but one basic attack, then hold.
+    With a shop (rules m3 and later) also `sell` and `use`, each with `item` like `buy`.
 * `message`: optional, at most `rules.message_max_chars`, one per window,
   delivered to allies at the next boundary.
 * Invalid order → the unit **holds**, and a feedback entry with a machine
@@ -223,6 +225,8 @@ Types: `order_accepted`, `order_rejected`, `cast`, `attack_hit`, `stun`,
 | POST | `/api/session/<id>/preview` | `{path}` → `{ok, cells, ticks, reason}` |
 | GET | `/api/replays` | → `[{id, scenario, family, result, pair, variant, controllers}]` |
 | GET | `/api/replays/<id>?view=spectator\|west\|east` | → `{header, static, frames[], markers{first_sighting,first_cast,first_death,capture}, result, explanation[]}` |
+| GET | `/api/live` | → matches being played or recently finished `[{id, status: live\|stalled\|stopped\|finished, age_s, tick, max_ticks, controllers, result, replay}]` |
+| GET | `/api/live/<id>?view=&from=<n>` | → frames from number n on, with `status`, `markers`, `explanation`, `result`; `header` and `static` only when n is 0 |
 | GET | `/api/pairs` | → `[{pair, label, family, a, b, result_a, result_b, controllers, changed[{label, a, b}], diverge_tick}]` (replay ids for synchronized A/B viewing) |
 | POST | `/api/fork` | `{replay_id, tick, seat}` → same as `/api/session` |
 

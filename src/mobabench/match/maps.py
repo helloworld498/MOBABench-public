@@ -4,7 +4,8 @@ A map is carved out of solid rock on the west half (x <= centre column) and
 then mirrored, so it is exactly symmetric under x -> w-1-x. Width is odd so the
 mirror axis is a column of cells (the warden stands on it). The layouts are our
 own: `splitfork` (two lanes, 41x41, 3v3) and `threereach` (three lanes, 65x65,
-5v5). Run `python -m mobabench.match.maps` to regenerate `config/maps/*.json`.
+5v5). `bastion65`, `bastion75` and `bastion85` are one 5v5 layout in three sizes, with room
+for three towers per lane, an inhibitor and two core towers. Run `python -m mobabench.match.maps` to regenerate `config/maps/*.json`.
 """
 from __future__ import annotations
 
@@ -43,6 +44,34 @@ SPECS = {
 }
 
 
+def bastion(n: int) -> dict:
+    """The layered 5v5 layout on n x n cells. The bases have the same size on every map; lanes, side
+    corridors and neutral sites scale with it."""
+    m = n // 2
+    x = lambda f: round(f * m)                  # share of the way from the edge to the centre column
+    y = lambda f: round(m + f * m)              # -1 top edge, 0 middle row, 1 bottom edge
+    side = {"top": -1, "bot": 1}
+    lanes = [{"id": k, "west": [[7, m + 2 * s], [12, m + 5 * s], [13, m + 12 * s], [x(.38), y(.7 * s)],
+                                [x(.62), y(.81 * s)], [m, y(.81 * s)]],
+              "towers": [.27, .50, .80]} for k, s in side.items()]
+    mid = [[7, m], [18, m + 2], [x(.7), m + 4], [m, m]]
+    cells = polyline(mid)
+    at = lambda col: next(i for i, c in enumerate(cells) if c[0] == col) / (len(cells) - 1) + 1e-9
+    # base tower at the gate, outer tower eight columns from the centre, inner tower half-way
+    lanes.insert(1, {"id": "mid", "west": mid, "towers": [at(19), at((19 + m - 8) // 2), at(m - 8)]})
+    links = [[[x(.56), y(-.7)], [x(.56), y(.7)]], [[m, y(-.8)], [m, y(.8)]],
+             [[x(.80), y(-.52)], [x(.80), y(.52)]]]
+    for s in side.values():
+        links += [[[x(.34), y(.52 * s)], [m, y(.52 * s)]], [[x(.56), y(.30 * s)], [m, y(.30 * s)]],
+                  [[17, m + 9 * s], [x(.56), m + 9 * s]]]
+    return {"w": n, "h": n, "team_size": 5, "base": [2, m - 10, 17, m + 10], "core": [5, m],
+            "inhibitor": [14, m], "core_towers": [[9, m - 4], [9, m + 4]],
+            "spawns": [[3, m], [3, m - 1], [3, m + 1], [3, m - 2], [3, m + 2]], "lanes": lanes, "links": links,
+            "camps": [[x(.68), y(-.52)], [x(.68), y(-.30)], [x(.68), y(.30)], [x(.68), y(.52)]],
+            "pits": [[m, y(-.41), 2], [m, y(.41), 2]], "warden": [m, y(-.41)],
+            "convergence": [m, y(.41)], "nests": [[m, y(-.52)], [m - 4, y(-.30)], [m + 4, y(-.30)]]}
+
+
 def walk4(a, b) -> list:
     """4-connected cells from a to b (so a carved corridor is walkable without
     cutting corners)."""
@@ -68,6 +97,9 @@ def polyline(points) -> list:
     for a, b in zip(points, points[1:]):
         out.extend(walk4(tuple(a), tuple(b))[1:])
     return out
+
+
+SPECS.update({"bastion%d" % n: bastion(n) for n in (65, 75, 85)})
 
 
 def build_map(name: str) -> dict:
@@ -131,6 +163,11 @@ def build_map(name: str) -> dict:
         "camps": sided(lambda f: [f(c) for c in spec["camps"]]),
         "warden": spec.get("warden"),
     }
+    if "convergence" in spec:         # sites of the objectives in rules with `objectives`
+        out.update(convergence=spec["convergence"], nests=spec["nests"])
+    if "inhibitor" in spec:
+        out["inhibitors"] = sided(lambda f: f(spec["inhibitor"]))
+        out["core_towers"] = sided(lambda f: [f(c) for c in spec["core_towers"]])
     return out
 
 

@@ -11,7 +11,16 @@ import json
 import os
 from pathlib import Path
 
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.6.0"           # newest rules this code runs (any of TOWER_MECHANICS, or `match.objectives`)
+DEFENCE_ENGINE_VERSION = "0.5.0"   # rules with any of DEFENCE_MECHANICS
+COMBAT_ENGINE_VERSION = "0.4.0"    # rules with any of COMBAT_MECHANICS
+FARMING_ENGINE_VERSION = "0.3.0"   # rules with `mechanics.farming`
+MECHANICS_ENGINE_VERSION = "0.2.0" # rules with any other `match.mechanics`
+BASE_ENGINE_VERSION = "0.1.0"      # rules without `match.mechanics`: unchanged behaviour and hashes
+COMBAT_MECHANICS = ("resistances", "mana", "shop", "minion_growth", "siege_minions")
+DEFENCE_MECHANICS = ("structure_growth", "inhibitor", "super_minions")
+TOWER_MECHANICS = ("tower_aggression", "tower_growth", "visible_stats")
+STRUCTURES = ("tower", "inhibitor", "core")        # unit kinds that stand on a solid cell and never move
 
 DEFAULT_RULES = {
     "version": "v0",
@@ -60,6 +69,23 @@ def default_config_dir() -> Path:
     return Path(__file__).resolve().parents[3] / "config"
 
 
+def engine_version_for(rules: dict) -> str:
+    """The engine version is a property of the rules in use, so old replays keep theirs."""
+    match = rules.get("match")
+    if not isinstance(match, dict) or "mechanics" not in match:
+        return BASE_ENGINE_VERSION
+    if match.get("objectives"):
+        return ENGINE_VERSION
+    on = match["mechanics"] or {}
+    if any(on.get(name) for name in TOWER_MECHANICS):
+        return ENGINE_VERSION
+    if any(on.get(name) for name in DEFENCE_MECHANICS):
+        return DEFENCE_ENGINE_VERSION
+    if any(on.get(name) for name in COMBAT_MECHANICS):
+        return COMBAT_ENGINE_VERSION
+    return FARMING_ENGINE_VERSION if on.get("farming") else MECHANICS_ENGINE_VERSION
+
+
 def make_ruleset(rules: dict | None = None, kits=None) -> dict:
     """Build a normalized ruleset dict: {engine_version, rules, kits{id: kit}, hash}."""
     merged = copy.deepcopy(DEFAULT_RULES)
@@ -82,10 +108,11 @@ def make_ruleset(rules: dict | None = None, kits=None) -> dict:
         if kit["id"] in kit_map:
             raise ValueError("duplicate kit id %r" % kit["id"])
         kit_map[kit["id"]] = kit
-    rs = {"engine_version": ENGINE_VERSION, "rules": merged, "kits": kit_map}
+    version = engine_version_for(merged)
+    rs = {"engine_version": version, "rules": merged, "kits": kit_map}
     compile_kits(rs)  # validates
     rs["hash"] = content_hash(
-        {"engine_version": ENGINE_VERSION, "rules": merged, "kits": kit_map})
+        {"engine_version": version, "rules": merged, "kits": kit_map})
     return rs
 
 
@@ -143,6 +170,16 @@ def _compile_effect(eff: dict) -> dict:
         out["slow_pct"] = int(eff.get("slow_pct", 0))
         if not out["damage"] and not out["slow_pct"]:
             out["implemented"] = False
+    # percent of the user's Force and Flux added to the number; read by combat.py only
+    out["force_pct"] = int(eff.get("force_pct", 0))
+    out["flux_pct"] = int(eff.get("flux_pct", 0))
+    out["damage_type"] = eff.get("damage_type", "kinetic")
+    # share of the victim's Plating (or Insulation) that a damage effect ignores; read by combat.py only
+    out["penetration_pct"] = int(eff.get("penetration_pct", 0))
+    if not 0 <= out["penetration_pct"] <= 100:
+        raise ValueError("penetration_pct must be from 0 to 100")
+    if out["damage_type"] not in ("kinetic", "energy", "pure"):
+        raise ValueError("unknown damage type %r" % out["damage_type"])
     return out
 
 
@@ -167,6 +204,13 @@ def _compile_ability(ab: dict) -> dict:
         "needs_los": bool(ab.get("needs_los", target in ("enemy", "ally"))),
         "clamp": ab.get("range_mode") == "clamp",
         "proj": int(ab.get("projectile_speed_mc", 0)),
+        "through_walls": bool(ab.get("projectile_ignores_walls", False)),
+        "mana": int(ab.get("mana", 0)),
+        "min_level": int(ab.get("min_level", 1)),       # hero level from which it can be used
+        # energy damage added to basic attacks, in percent of Flux; read by combat.py only
+        "added_flux_pct": int(ab.get("added_damage", {}).get("flux_pct", 0)),
+        "next_attack": None if "next_attack_damage" not in ab else {
+            k: int(ab["next_attack_damage"][k]) for k in ("flux_pct", "ticks")},
         "effects": effects,
         "implemented": implemented,
     }
@@ -198,6 +242,11 @@ def compile_kits(ruleset: dict) -> dict:
             "abilities": abilities,
             "ability_order": order,
             "basic": basic,
+            "mana": None if "mana" not in kit else {k: int(kit["mana"][k]) for k in ("max", "regen")},
+            # in tenths, so that growth per level keeps its fraction
+            "resist": None if "resist" not in kit else {
+                name + growth: round(kit["resist"].get(name + growth, 0) * 10)
+                for name in ("plating", "insulation") for growth in ("", "_per_level", "_per_minute")},
         }
     return out
 
@@ -221,6 +270,8 @@ def effective_stats(unit, kit: dict, tick: int) -> dict:
         if m["buff"][1] > tick:
             damage += m["buff"][0]
         wards = m["ward_max"]
+        if "haste" in m and m["haste"][1] > tick:       # an item effect (combat.py)
+            speed += m["haste"][0]
     for mod in unit.mods:
         stat = mod.get("stat")
         add = int(mod.get("add", 0))
@@ -234,6 +285,9 @@ def effective_stats(unit, kit: dict, tick: int) -> dict:
             damage += add
         elif stat == "ward_charges":
             wards += add
+    if m is not None and "bonuses" in m:            # permanent team bonuses (neutrals.py)
+        max_hp += max_hp * m["bonuses"].get("max_hp_pct", 0) // 100
+        speed += m["bonuses"].get("speed_mc", 0)
     if unit.slow_until > tick and unit.slow_pct:
         speed = speed * (100 - unit.slow_pct) // 100
     return {"max_hp": max(1, max_hp), "speed_mc": max(0, speed), "sight2": max(0, sight2),

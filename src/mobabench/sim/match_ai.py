@@ -8,16 +8,18 @@ cooldowns, movement and collision). The rules are printed in `rules_text`.
 Target choice (minions and towers), among enemy units the unit's team can see,
 inside the unit's reach, with line of sight, and not invulnerable:
   rank 0  an enemy hero that damaged an allied hero within `aggressor_ticks`;
-  rank 1  minions;
-  rank 2  towers and cores;
+  rank 1  minions (for a tower: siege minions before the others);
+  rank 2  towers, inhibitors and cores;
   rank 3  other heroes;
 then the nearest, then the lowest id. Neutral units are never targeted.
+With the mechanic `tower_aggression` towers follow towers.py instead.
 """
 from __future__ import annotations
 
+from . import towers
 from .grid import in_range
 
-RANK = {"minion": 1, "tower": 2, "core": 2, "hero": 3}
+RANK = {"minion": 1, "tower": 2, "inhibitor": 2, "core": 2, "hero": 3}
 
 
 BUCKET = 8      # cells per bucket side; must be >= the largest reach used with _pick
@@ -46,6 +48,8 @@ def _pick(sim, ms, u, buckets, r2, since):
         rank = RANK[kind]
         if kind == "hero" and e.m["hit_hero"] >= since:
             rank = 0
+        elif kind == "minion" and u.kind == "tower" and "siege" in e.m:
+            rank = 0.5
         key = (rank, d, e.id)
         if best_key is not None and key >= best_key:
             continue
@@ -71,7 +75,7 @@ def _minion(sim, ms, u, enemies, cfg, since) -> None:
         return
     if o is not None and o["kind"] == "attack" and tick % cfg["retarget_ticks"]:
         t = sim.units[o["target"]]
-        if t.alive and t.id in sim.visible[u.team] and in_range(
+        if t.alive and t.id in sim.visible[u.team] and ms.vulnerable(sim, t) and in_range(
                 u.pos, t.pos, int(cfg["leash_range"] * 2)):
             return
     basic = sim.kits[u.kit]["basic"]
@@ -180,9 +184,16 @@ def drive(sim, ms) -> None:
         if kind == "minion":
             _minion(sim, ms, u, foes[u.team], cfg["minions"], since)
         elif kind == "tower":
-            _tower(sim, ms, u, foes[u.team], since)
+            if ms.mech.aggression is None:
+                _tower(sim, ms, u, foes[u.team], since)
+            else:                # nobody counts as an aggressor in `_pick`: the calls say who is one
+                towers.drive(sim, ms, u, lambda r2: _pick(sim, ms, u, foes[u.team], r2, tick + 1)[0], _attack)
         elif kind == "neutral":
             site = ms.sites[u.m["site"]]
+            if "type" in site:
+                ms.neutrals.drive(sim, ms, u, seen, _attack)
+                continue
             leash = cfg["boss" if site["boss"] else "camps"]["leash_range"]
             _neutral(sim, ms, u, seen, int(leash * 2))
+    ms.calls.clear()
     sim.visible["neutral"] = seen

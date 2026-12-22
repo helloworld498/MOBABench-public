@@ -10,7 +10,7 @@ export class OrderComposer {
     this.st = null;
     this.obs = null;
     this.enabled = false;
-    this.tool = null; // null | 'move' | 'attack' | 'ward' | { cast: abilityId }
+    this.tool = null; // null | 'move' | 'attack' | 'attack_once' | 'ward' | { cast: abilityId }
     this.draft = null; // { kind:'move', path, preview }
     this.queue = []; // [{ at, order, preview? }]
     this.feedback = [];
@@ -136,9 +136,9 @@ export class OrderComposer {
       this.push({ kind: 'ward', target: [...pick.cell] });
       return true;
     }
-    if (this.tool === 'attack') {
+    if (this.tool === 'attack' || this.tool === 'attack_once') {
       if (!enemy) { this.hint = this.st.isMatch ? 'Attack needs a visible enemy hero, minion, tower, core or camp: click one.' : 'Attack needs a visible enemy: click one.'; this.sync(); return true; }
-      this.push({ kind: 'attack', target: enemy.id });
+      this.push({ kind: this.tool, target: enemy.id });
       return true;
     }
     const a = this.abilities().find((x) => x.id === this.tool.cast);
@@ -162,6 +162,7 @@ export class OrderComposer {
     const k = ev.key.toLowerCase();
     if (k === 'm') { this.setTool('move'); return true; }
     if (k === 'a') { this.setTool('attack'); return true; }
+    if (k === 'o' && this.canAttackOnce()) { this.setTool('attack_once'); return true; }
     if (k === 'h') { if (this.me() && !this.full()) this.push({ kind: 'hold' }); return true; }
     if (k === 'enter') return this.finishDraft();
     if (k === 'backspace' && this.draft && this.draft.kind === 'move') {
@@ -176,6 +177,9 @@ export class OrderComposer {
     }
     return false;
   }
+
+  /** Rules with a farming mode have the single-attack order. */
+  canAttackOnce() { return !!((((this.st || {}).match || {}).rules || {}).mechanics || {}).farming; }
 
   buildAction() {
     this.finishDraft();
@@ -194,12 +198,12 @@ export class OrderComposer {
     for (const q of this.queue) {
       const o = q.order;
       if (o.kind === 'move') out.routes.push({ from: me.pos, waypoints: o.path, ...(q.preview || {}), draft: false });
-      else if (o.kind === 'attack') out.targets.push({ unit: o.target, label: `+${q.at} attack` });
+      else if (o.kind === 'attack' || o.kind === 'attack_once') out.targets.push({ unit: o.target, label: `+${q.at} attack` });
       else if (o.kind === 'ward') out.targets.push({ cell: o.target, label: `+${q.at} ward` });
       else if (o.kind === 'cast' && o.target !== undefined) out.targets.push(Array.isArray(o.target) ? { cell: o.target, label: `+${q.at} ${o.ability}` } : { unit: o.target, label: `+${q.at} ${o.ability}` });
     }
     if (this.draft && this.draft.kind === 'move') out.routes.push({ from: me.pos, waypoints: this.draft.path, ...(this.draft.preview || {}), draft: true });
-    if (this.tool === 'attack' && this.basic()) out.range = { unit: me.id, r: this.basic().range, label: 'attack range ' + this.basic().range };
+    if ((this.tool === 'attack' || this.tool === 'attack_once') && this.basic()) out.range = { unit: me.id, r: this.basic().range, label: 'attack range ' + this.basic().range };
     if (this.tool && this.tool.cast) {
       const a = this.abilities().find((x) => x.id === this.tool.cast);
       if (a && a.range) out.range = { unit: me.id, r: a.range, label: `${a.id} range ${a.range}` };
@@ -217,7 +221,7 @@ export class OrderComposer {
     if (this.hint) return this.hint;
     if (!this.tool) return 'Pick an order, or right-click the map: a cell to move, an enemy to attack.' + (this.st.isMatch ? ' Wheel zooms, drag pans.' : '');
     if (this.tool === 'move') return `Click cells to add waypoints (1-${this.st.maxWaypoints}). Enter or a second click on the last one queues the move.`;
-    if (this.tool === 'attack') return this.st.isMatch ? 'Click a visible enemy: hero, minion, tower, core or neutral camp.' : 'Click a visible enemy.';
+    if (this.tool === 'attack' || this.tool === 'attack_once') return this.st.isMatch ? 'Click a visible enemy: hero, minion, tower, core or neutral camp.' : 'Click a visible enemy.';
     if (this.tool === 'ward') return 'Click a floor cell in range with line of sight to place a ward.';
     const a = this.abilities().find((x) => x.id === this.tool.cast);
     if (!a) return '';
@@ -239,6 +243,7 @@ export class OrderComposer {
       toolBtn('Move', 'M', this.tool === 'move', () => this.setTool('move')),
       toolBtn('Attack', 'A', this.tool === 'attack', () => this.setTool('attack')),
       toolBtn('Hold', 'H', false, () => { if (!this.full()) this.push({ kind: 'hold' }); })));
+    if (this.canAttackOnce()) host.append(el('div', { class: 'tools' }, toolBtn('Attack once', 'O', this.tool === 'attack_once', () => this.setTool('attack_once'))));
     const avail = this.obs.available || {};
     host.append(el('div', { class: 'tools' }, this.abilities().map((a, i) => {
       const cd = me.cd && me.cd[a.id];

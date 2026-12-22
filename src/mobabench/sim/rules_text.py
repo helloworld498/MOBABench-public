@@ -142,6 +142,10 @@ def build_rules_text(sim) -> str:
         "no_line_of_sight, on_cooldown, unreachable, not_implemented.")
     add("- message: optional text of at most %d characters, one per window. Teammates "
         "receive it at the next boundary. Enemies never see it." % r["message_max_chars"])
+    if sim.senders is not None:
+        add("- Only these heroes can send messages: %s. A message from any other hero is not "
+            "delivered. Every hero receives the messages of its own team." % "; ".join(
+                "%s: %s" % (t, ", ".join(sim.senders[t]) or "none") for t in teams))
 
     add("")
     add("OBJECTIVE")

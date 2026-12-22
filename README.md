@@ -12,12 +12,13 @@ decision.
 
 **Status: research prototype.**
 
-- The game works: 3v3 encounters, 3v3 and 5v5 lane matches, and replays.
+- The game works: 3v3 encounters, 3v3 and 5v5 lane matches, a live view and replays.
+- The current match rules (m3.2) are new and their numbers are still being tuned.
 - The first diagnostic built on it **failed its own validity test**. Simple rules
   score as well as or better than the planner that was meant to need tactical
   reasoning ([results](#results)).
-- **No language model has been evaluated.** Every number here comes from scripted
-  policies. Please do not cite this as a model benchmark.
+- **No language-model results are published here.** Every number comes from
+  scripted policies. Please do not cite this as a model benchmark.
 
 ## Quick start
 
@@ -36,29 +37,54 @@ This starts a server on your own machine and opens http://127.0.0.1:8765.
   given while the clock is paused; committing advances one second.
 - **Replay** saved games: scrub, change speed, jump to key moments, and switch
   between the full view and either team's fog.
+- **Live** shows a match while it is being played (`mb.py match --live`).
 - **Paired replay** shows two worlds that differ in one visible fact, side by side.
 
 ![Playing a hero in a 3v3 lane match](docs/images/play-3v3.jpg)
+
+## Match rules
+
+Every rule is a value or a switch in `config/`, and players are given the exact
+rules as text, without strategic advice.
+
+| Version | Adds |
+|---|---|
+| m0 | lanes, minions, towers, cores, items |
+| m1 | structures resist damage without minions nearby; tower damage grows on repeated hits (frozen) |
+| m2 | gold for last hits; single attacks |
+| m3 | damage types, mana, an item shop, critical hits, siege minions |
+| m3.1 | layered 5v5 bases, inhibitors that return, super minions, the `bastion` maps |
+| m3.2 (default) | new tower damage and targeting; Brood Nests, Convergence, Warden and Sovereign; full hero statistics, with a snapshot of enemies last seen |
+
+Earlier versions stay playable with `--rules`, and tests check that recorded
+matches of m1 to m3.1 still replay exactly.
 
 ## Commands
 
 ```
 python scripts/mb.py match --map splitfork --west pusher --east rotator   # 3v3 bots
+python scripts/mb.py match --map bastion75 --live                         # 5v5 on the current map, watch it in the Live tab
+python scripts/mb.py match --rules m0 --west splitter --east pusher       # earlier rules
 python scripts/mb.py match --map threereach --matrix                      # 5v5, all bot pairings
+python scripts/mb.py defences --contest both --seeds 1                    # 5v5 balance: length, comebacks, objectives
+python scripts/mb.py economy --map threereach                             # income, items and match length
+python scripts/mb.py duels --level 4     # what each item changes for each hero
+python scripts/mb.py behaviors runs/replays/NAME.json                     # lane tactics and farming skill in a match
 python scripts/mb.py verify              # re-simulate the saved replays and compare hashes
 python scripts/mb.py score runs/batches/test_scripted                     # saved result tables
 python scripts/mb.py shortcuts           # simple rules against the saved test outcomes
 python scripts/mb.py batch --split test --name my_run --replays 0         # re-run the baselines
 python scripts/mb.py screen --split dev --count 200                       # overwrites the saved dev set
 python scripts/mb.py series validate     # 10-match series with per-agent memory, scripted agents
+python scripts/mb.py model-match --forecast                               # model match: cost estimate, makes no calls
 python scripts/mb.py probe forecast      # model probe: cost estimate, makes no calls
 ```
 
 Tests need `pip install pytest`, then `python -m pytest`.
 
-`probe run` is the only command that can spend money. It needs
-`pip install anthropic` and Claude API credentials, and stops at a $10 limit set
-in `src/mobabench/agents/budget.py`. It has never been run against the API.
+Only `model-match`, `message-probe --run` and `probe run` can spend money. They
+need `pip install "anthropic>=2.23,<3"` and Claude API credentials, and stop at a $10 limit
+set in `src/mobabench/agents/budget.py`.
 
 ## The idea being tested
 
@@ -105,16 +131,16 @@ deviation from it, and what a rebuilt version would need.
 - The 40-tick rule was found by a reviewer who had access to the test split.
 - People can only play interactively; the one-decision format is for scripts and models.
 - Lane-match bots are simple: they never take jungle camps, for example. Lane
-  matches cannot be forked from a replay.
+  matches cannot be forked from a replay in the browser.
 
 ## Layout
 
 | Path | Contents |
 |---|---|
 | `src/mobabench/sim/` | engine: grid, fog, orders, simultaneous ticks, replays, lane-match rules |
-| `src/mobabench/match/` | maps, lane bots, match command |
-| `src/mobabench/eval/` | scenario generator, screening, scripted policies, scoring |
-| `src/mobabench/agents/` | multi-match series, agent memory, model adapter, spend ledger |
+| `src/mobabench/match/` | maps, rules versions, lane bots and team scripts, match command |
+| `src/mobabench/eval/` | scenario generator, screening, scripted policies, scoring; balance and behavior measurements |
+| `src/mobabench/agents/` | multi-match series, agent memory, team communication, model adapter, spend ledger |
 | `src/mobabench/server/`, `client/` | local server and browser client |
 | `config/` | heroes, rules, items, maps, scenarios |
 | `runs/` | saved replays, screening records (all candidates, including rejected), result tables |

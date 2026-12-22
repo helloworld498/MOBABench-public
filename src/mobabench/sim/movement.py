@@ -65,6 +65,8 @@ def run_movement(sim) -> None:
             u.budget = 0
             continue
         speed = effective_stats(u, sim.kits[u.kit], tick)["speed_mc"]
+        if u.kind == "hero" and sim.match is not None and sim.match.neutrals is not None:
+            speed = sim.match.neutrals.speed(sim, u, nxt, speed)
         cost = grid.step_cost(u.pos, nxt)
         u.budget += speed
         if u.budget >= cost:

@@ -13,6 +13,8 @@ tie-breaks), so two identical bots on a mirrored map play a mirrored game.
 """
 from __future__ import annotations
 
+from .shopping import Shopper
+
 BUILDS = {
     "pusher": ["edge", "treads", "edge"],
     "rotator": ["edge", "lens", "plate"],
@@ -38,6 +40,7 @@ class LaneBot:
             cls.retreat_pct, cls.engage_pct, cls.engage_range)
         self.label = "bot:" + self.style
         self.decisions = 0
+        self.shopper = Shopper()        # used by rules with a shop
 
     # ------------------------------------------------------------------ setup
     def reset(self, static, unit_id) -> None:
@@ -46,13 +49,17 @@ class LaneBot:
         m = static["match"]
         self.foe = next(t for t in static["rosters"] if t != self.team)
         self.lanes = [[tuple(c) for c in ln["path"]] for ln in m["lanes"]]
+        self.lane_ids = [ln["id"] for ln in m["lanes"]]          # same order as self.lanes
         self.spawn = tuple(m["spawn"])
         self.west = m["bases"][self.team][0] < m["bases"][self.foe][0]
         self.items = {i["id"]: i for i in m["items"]}
         self.slots = m["max_item_slots"]
         self.rules = m["rules"]
+        self.shop = bool((self.rules.get("mechanics") or {}).get("shop"))
         self.kits = static["kits"]
         kit = next(r["kit"] for r in static["rosters"][self.team] if r["id"] == unit_id)
+        if self.shop:
+            self.shopper.reset(static, kit)
         self.abilities = [a for a in self.kits[kit]["abilities"] if not a.get("basic")]
         self.basic = next((a for a in self.kits[kit]["abilities"] if a.get("basic")), None)
         cell = static["opening_assignments"].get(unit_id) or list(self.spawn)
@@ -82,7 +89,7 @@ class LaneBot:
         self.foe_minions = [u for u in others if u["team"] == self.foe and u["kind"] == "minion"]
         self.own_minions = [u for u in others if u["team"] == self.team and u["kind"] == "minion"]
         self.foe_structs = {u["id"]: u for u in others if u["team"] == self.foe
-                            and u["kind"] in ("tower", "core")}
+                            and u["kind"] in ("tower", "inhibitor", "core")}
         self.foe_towers = [s for s in obs["structures"] if s["team"] == self.foe
                            and s.get("alive") and s["type"] == "tower"]
         self.foe_heroes = [e for e in obs["enemies_visible"] if e["alive"]]
@@ -91,6 +98,10 @@ class LaneBot:
         item = self.next_item()
         if item is not None:
             orders.append({"kind": "buy", "item": item})
+        elif self.shop:
+            item = self.shopper.activate(me, self.energy_near())
+            if item is not None:
+                orders.append({"kind": "use", "item": item})
         ward = self.ward()
         if ward is not None:
             orders.append(ward)
@@ -108,11 +119,19 @@ class LaneBot:
     # -------------------------------------------------------------- pieces
     def next_item(self):
         me = self.me
+        if self.shop:
+            return self.shopper.next(me) if me["in_base"] else None
         if not me["in_base"] or len(me["items"]) >= self.slots:
             return None
         build = BUILDS[self.style]
         want = build[min(len(me["items"]), len(build) - 1)]
         return want if want in self.items and me["gold"] >= self.items[want]["cost"] else None
+
+    def energy_near(self) -> bool:
+        """Is an enemy hero with an energy ability within seven cells?"""
+        return any(d2(e["pos"], self.pos) <= 49 and any(
+            x.get("damage_type") == "energy" for a in self.kits[e["kit"]]["abilities"] for x in a["effects"])
+            for e in self.foe_heroes)
 
     def ward(self):
         if self.me["wards"] < 1:
@@ -138,6 +157,8 @@ class LaneBot:
 
     def wants_shop(self) -> bool:
         me = self.me
+        if self.shop:
+            return self.shopper.worth_a_trip(me)
         build = BUILDS[self.style]
         if len(me["items"]) >= min(self.slots, len(build)):
             return False
@@ -283,20 +304,13 @@ class LaneBot:
 
     def weakest_lane(self):
         """Lane index where the enemy has the fewest standing towers (lowest index wins)."""
-        ids = [ln_id for ln_id in self._lane_ids()]
+        ids = self.lane_ids
         count = {i: 0 for i in ids}
         for s in self.foe_towers:
             if s.get("lane") in count:
                 count[s["lane"]] += 1
         best = min(ids, key=lambda i: (count[i], ids.index(i)))
         return ids.index(best)
-
-    def _lane_ids(self):
-        seen = []
-        for s in self.obs["structures"]:
-            if s.get("lane") and s["lane"] not in seen:
-                seen.append(s["lane"])
-        return seen[:len(self.lanes)] or list(range(len(self.lanes)))
 
     def plan(self):
         return self.lane_fight(self.home_lane)

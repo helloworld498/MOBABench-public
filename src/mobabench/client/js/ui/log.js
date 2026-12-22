@@ -9,7 +9,7 @@ export function eventLine(ev) {
     case 'order_accepted': return { cls: 'order', text: `${ev.unit}: ${orderText(ev.order)}${ev.order && ev.order.at ? ' @+' + ev.order.at : ''}` };
     case 'order_rejected': return { cls: 'bad', text: `${ev.unit}: REJECTED ${orderText(ev.order)} - ${reasonText(ev.reason)}` };
     case 'cast': return { cls: 'cast', text: `${ev.src} casts ${ev.ability}${ev.target !== undefined ? ' on ' + cellOrId(ev.target) : ''}` };
-    case 'attack_hit': return { cls: 'hit', text: `${ev.src} hits ${ev.dst} with ${ev.ability} for ${ev.amount}${ev.hp !== undefined ? ' (' + ev.hp + ' hp left)' : ''}` };
+    case 'attack_hit': return { cls: 'hit', text: `${ev.src} hits ${ev.dst} with ${ev.item || (ev.added_by ? ev.added_by + ' bonus' : ev.ability)} for ${ev.amount}${ev.damage_type ? ' ' + ev.damage_type : ''}${ev.critical ? ' (critical)' : ''}${ev.hp !== undefined ? ' (' + ev.hp + ' hp left)' : ''}` };
     case 'stun': return { cls: 'stun', text: `${ev.dst} stunned by ${ev.src} for ${fmtTime(ev.ticks)}` };
     case 'interrupt': return { cls: 'stun', text: `${ev.unit}'s ${ev.ability} was interrupted` };
     case 'shield': return { cls: 'aid', text: `${ev.src} shields ${ev.dst} for ${ev.amount}` };
@@ -29,13 +29,21 @@ export function eventLine(ev) {
     case 'target_lost': return { cls: 'bad', text: `${ev.unit} lost its target${ev.target ? ' ' + ev.target : ''}` };
     case 'wave': return { cls: 'dim', text: `Minion wave ${ev.wave} spawns` };
     case 'buy': return { cls: 'aid', text: `${ev.unit} buys ${ev.item}${ev.gold !== undefined ? ' (' + ev.gold + ' gold left)' : ''}` };
+    case 'sell': return { cls: 'aid', text: `${ev.unit} sells ${ev.item} for ${ev.received}` };
+    case 'item_used': return { cls: 'cast', text: `${ev.unit} uses ${ev.item} (${fmtTime(ev.ticks)})` };
     case 'ward_placed': return { cls: 'sight', text: `${ev.unit} places a ward at ${cellOrId(ev.pos)}` };
     case 'recall': return { cls: 'dim', text: `${ev.unit} recalls to base` };
     case 'respawn': return { cls: 'aid', text: `${ev.unit} respawns` };
     case 'level_up': return { cls: 'aid', text: `${ev.unit} reaches level ${ev.level}` };
     case 'structure_destroyed': return { cls: 'obj', text: `${ev.team} ${ev.kind || 'structure'} ${ev.unit} destroyed` };
-    case 'objective_spawned': return { cls: 'obj', text: `${ev.objective} spawns${ev.pos ? ' at ' + cellOrId(ev.pos) : ''}` };
-    case 'objective_taken': return { cls: 'obj', text: `${ev.team} takes the ${ev.objective}${ev.buff_ticks ? ' (buff ' + fmtTime(ev.buff_ticks) + ')' : ''}` };
+    case 'structure_restored': return { cls: 'obj', text: `${ev.team} ${ev.kind || 'structure'} ${ev.unit} stands again` };
+    case 'objective_spawned': return { cls: 'obj', text: `${ev.convergence_variant ? ev.convergence_variant + ' ' : ''}${ev.objective} spawns${ev.pos ? ' at ' + cellOrId(ev.pos) : ''}` };
+    case 'objective_taken': return { cls: 'obj', text: `${ev.team} takes the ${ev.convergence_variant ? ev.convergence_variant + ' ' : ''}${ev.objective}${ev.buff_ticks ? ' (buff ' + fmtTime(ev.buff_ticks) + ')' : ''}` };
+    case 'objective_announced': return { cls: 'obj', text: `${ev.convergence_variant} ${ev.objective} will spawn` };
+    case 'objective_despawned': return { cls: 'dim', text: `${ev.objective} was not taken and disappears` };
+    case 'ascension': return { cls: 'obj', text: `${ev.team} achieves Ascension (${(ev.variants || []).join(' + ')})` };
+    case 'executed': return { cls: 'hit', text: `${ev.src} executes ${ev.dst}` };
+    case 'boss_ability': return { cls: 'dim', text: `${ev.unit} uses ${ev.ability}` };
     case 'bounty': return { cls: 'dim', text: `${ev.unit} +${ev.gold} gold${ev.xp ? ', +' + ev.xp + ' xp' : ''} (${ev.source})` };
     case 'miss': return { cls: 'dim', text: `${ev.src}'s ${ev.ability} missed ${ev.target || ''} (${String(ev.reason || '').replace(/_/g, ' ')})` };
     case 'end': return { cls: 'obj', text: `End: ${ev.winner ? ev.winner + ' wins' : 'draw'} (${String(ev.reason || '').replace(/_/g, ' ')})` };
@@ -126,8 +134,10 @@ export class EventLog {
   }
 
   /** Replace everything with a full, tick-sorted list (REPLAY). items: [{ev, tag}] */
-  setAll(items) {
-    this.clear();
+  setAll(items) { this.clear(); this.append(items); }
+
+  /** Later events of a match that is still being played. */
+  append(items) {
     const frag = document.createDocumentFragment();
     for (const it of items) {
       if (!this.fresh(it.ev, it.tag)) continue;

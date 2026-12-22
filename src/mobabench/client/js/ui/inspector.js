@@ -5,17 +5,21 @@ import { el, clear, fmtTime, fmtWhen, orderText, titleCase } from '../util.js';
 import { teamStyle, hpColor } from '../theme.js';
 import { drawBody } from '../board/units.js';
 
+// Item attributes that add to an ability's number (rules with a shop).
+const scaling = (e) => (e.force_pct ? ` +${e.force_pct}% Force` : '') + (e.flux_pct ? ` +${e.flux_pct}% Flux` : '');
+
 function effectText(e) {
+  const kind = e.damage_type ? e.damage_type + ' ' : '';
   switch (e.type) {
-    case 'damage': return `${e.amount} damage`;
+    case 'damage': return `${e.amount}${scaling(e)} ${kind}damage`;
     case 'stun': return `stun ${fmtTime(e.ticks)}`;
-    case 'shield': return `shield ${e.amount} for ${fmtTime(e.ticks)}`;
-    case 'heal': return `heal ${e.amount}`;
+    case 'shield': return `shield ${e.amount}${scaling(e)} for ${fmtTime(e.ticks)}`;
+    case 'heal': return `heal ${e.amount}${scaling(e)}`;
     case 'dash': return 'dash';
     case 'cleanse': return 'cleanse';
     case 'parry': return `parry ${fmtTime(e.ticks)}`;
     case 'field': {
-      const what = e.damage ? `${e.damage} damage` : e.slow_pct ? `slow ${e.slow_pct}%` : 'field';
+      const what = e.damage ? `${e.damage}${scaling(e)} ${kind}damage` : e.slow_pct ? `slow ${e.slow_pct}%` : 'field';
       const delay = e.delay_ticks ? ` after ${fmtTime(e.delay_ticks)}` : '';
       const dur = e.ticks > 1 ? ` for ${fmtTime(e.ticks)}` : '';
       return `area r${e.radius}: ${what}${delay}${dur}`;
@@ -31,6 +35,9 @@ function abilityMeta(a) {
   if (a.windup_ticks) parts.push('windup ' + fmtTime(a.windup_ticks));
   if (a.lock_ticks) parts.push('lock ' + fmtTime(a.lock_ticks));
   if (a.cooldown_ticks) parts.push('cd ' + fmtTime(a.cooldown_ticks));
+  if (a.mana) parts.push(a.mana + ' mana');
+  if (a.added_damage) parts.push(`+${a.added_damage.flux_pct}% Flux energy damage`);
+  if (a.next_attack_damage) parts.push(`next attack within ${fmtTime(a.next_attack_damage.ticks)}: +${a.next_attack_damage.flux_pct}% Flux energy damage`);
   return parts.join(' · ');
 }
 
@@ -92,7 +99,7 @@ export function renderInspector(host, sel, ctx) {
     return;
   }
   const scene = ctx.scene || null;
-  if (sel.unit && (sel.unit.kind === 'tower' || sel.unit.kind === 'core')) {
+  if (sel.unit && ['tower', 'inhibitor', 'core'].includes(sel.unit.kind)) {
     const s = (scene && scene.structures.find((x) => x.id === sel.unit.id)) || { id: sel.unit.id, type: sel.unit.kind, team: sel.unit.team, pos: sel.unit.pos };
     sel = { structure: s, unit: sel.unit };
   }
@@ -143,7 +150,7 @@ export function renderInspector(host, sel, ctx) {
     const chips = [];
     if (!u.alive) chips.push(el('span', { class: 'chip bad', text: 'eliminated' }));
     if (u.stun > 0) chips.push(el('span', { class: 'chip stun', text: 'stunned ' + fmtTime(u.stun) }));
-    if (u.slow > 0) chips.push(el('span', { class: 'chip slow', text: 'slowed ' + fmtTime(u.slow) }));
+    if (u.slow > 0) chips.push(el('span', { class: 'chip slow', text: `slowed ${u.slow}%` }));
     if (u.action) {
       const tgt = u.action.target === undefined || u.action.target === null ? '' : ' on ' + (Array.isArray(u.action.target) ? `(${u.action.target})` : u.action.target);
       chips.push(el('span', { class: 'chip', text: `${u.action.ability}${tgt}${u.action.windup_left > 0 ? ', lands in ' + fmtTime(u.action.windup_left) : ''}` }));
@@ -157,6 +164,10 @@ export function renderInspector(host, sel, ctx) {
     }
   }
   if (st.isMatch && !ghost && u.kind === 'hero') heroMatchRows(host, st, u);
+  if (ghost && ghost.last_seen_stats) {
+    host.append(el('div', { class: 'section-label', text: 'When last seen' }));
+    heroMatchRows(host, st, { ...ghost.last_seen_stats, level: ghost.last_seen_level, items: ghost.last_seen_items || [] });
+  }
   host.append(el('div', { class: 'section-label', text: 'Kit' }));
   host.append(el('div', { class: 'kv row3' },
     el('div', {}, el('span', { text: 'HP' }), el('b', { text: kit.hp ?? '-' })),
@@ -190,18 +201,28 @@ function heroMatchRows(host, st, u) {
     row('Items', items.length ? `${items.join(', ')} (${items.length}/${slots})` : `none (0/${slots})`),
     u.wards !== undefined ? row('Wards', String(u.wards)) : null,
     u.damage_pct !== undefined ? row('Damage', u.damage_pct + '%') : null,
-    u.speed_mc !== undefined ? row('Speed', (u.speed_mc / 100).toFixed(1) + ' c/s') : null));
+    u.max_mana !== undefined ? row('Mana', `${u.mana} / ${u.max_mana}`) : null,
+    u.plating !== undefined ? row('Resists', `${u.plating} plating, ${u.insulation} insulation`) : null,
+    u.attributes ? row('Stats', Object.entries(u.attributes).filter(([, v]) => v).map(([k, v]) => `${v} ${k}`).join(', ') || 'none from items') : null,
+    u.basic_attack ? row('Attack', `${u.basic_attack.damage} every ${(u.basic_attack.cooldown_ticks / 10).toFixed(2)} s`) : null,
+    u.speed_mc !== undefined ? row('Speed', (u.speed_mc / 100).toFixed(2) + ' c/s') : null,
+    u.damage_dealt_pct ? row('Damage dealt', `${u.damage_dealt_pct.units}% (structures ${u.damage_dealt_pct.structures}%)`) : null,
+    u.buffs && u.buffs.length ? row('Buffs', u.buffs.map((b) => `${b.id} ${(b.ticks_left / 10).toFixed(1)} s`).join(', ')) : null));
 }
 
 function matchStructure(host, st, s, u) {
   const style = teamStyle(st.teamIndex(s.team));
   const type = s.type || (u && u.kind) || 'structure';
   host.append(el('div', { class: 'insp-head' },
-    el('div', { class: 'insp-title' }, el('b', { text: titleCase(type) }), ' ', el('span', { class: 'unit-id', text: s.id })),
+    el('div', { class: 'insp-title' }, el('b', { text: titleCase(s.tier ? s.tier + ' ' + type : type) }), ' ', el('span', { class: 'unit-id', text: s.id })),
     el('div', { class: 'insp-sub' }, el('span', { class: 'team-tag', style: { color: style.color }, text: s.team || 'neutral' }),
       s.lane ? ` · ${s.lane} lane` : '', s.pos ? ` · at (${s.pos[0]},${s.pos[1]})` : '')));
   const dead = s.alive === false || (u && u.alive === false);
-  if (dead) { host.append(el('div', { class: 'chips' }, el('span', { class: 'chip bad', text: 'destroyed' }))); return; }
+  if (dead) {
+    const back = typeof s.respawn_in === 'number' ? ' · returns in ' + fmtTime(s.respawn_in) : '';
+    host.append(el('div', { class: 'chips' }, el('span', { class: 'chip bad', text: 'destroyed' + back })));
+    return;
+  }
   if (u && typeof u.hp === 'number') host.append(hpLine(u));
   else host.append(el('div', { class: 'muted', text: 'Health not visible from this view.' }));
   const guards = (st.match && st.match.guards && st.match.guards[s.id]) || [];
@@ -217,8 +238,12 @@ function matchStructure(host, st, s, u) {
   const basic = (kit.abilities || []).find((a) => a.basic);
   host.append(el('div', { class: 'kv' },
     kit.hp ? row('Max hp', String(kit.hp)) : null,
+    typeof s.plating === 'number' ? row('Plating / Insulation', `${s.plating} / ${s.insulation}`) : null,
     s.sight ? row('Sight', s.sight + ' cells') : null,
-    basic ? row('Attack', `${(basic.effects || []).map(effectText).join(', ')} · range ${basic.range} · every ${fmtTime(basic.cooldown_ticks)}`) : null));
+    basic ? row('Attack', `${(basic.effects || []).map(effectText).join(', ')} · range ${basic.range} · every ${fmtTime(basic.cooldown_ticks)}`) : null,
+    u && u.damage !== undefined ? row('Base damage now', String(u.damage)) : null,
+    u && u.next_hit ? row('Next hit on ' + (u.next_hit.unit || 'a hero'), `${u.next_hit.damage_pct}%` + (u.next_hit.ticks_left ? ` · count ends in ${(u.next_hit.ticks_left / 10).toFixed(1)} s` : '')) : null,
+    u && typeof u.ready_in === 'number' ? row('Next attack', u.windup_left ? `launches in ${(u.windup_left / 10).toFixed(1)} s` : u.ready_in ? `ready in ${(u.ready_in / 10).toFixed(1)} s` : 'ready') : null));
 }
 
 function matchCreep(host, st, u) {
@@ -233,5 +258,8 @@ function matchCreep(host, st, u) {
   const basic = (kit.abilities || []).find((a) => a.basic);
   host.append(el('div', { class: 'kv' },
     kit.speed_mc ? row('Speed', (kit.speed_mc / 100).toFixed(1) + ' c/s') : null,
-    basic ? row('Attack', `${(basic.effects || []).map(effectText).join(', ')} · range ${basic.range}`) : null));
+    u.gold !== undefined ? row('Worth', u.gold + ' gold') : null,
+    u.damage_pct !== undefined ? row('Damage', u.damage_pct + '%') : null,
+    basic ? row('Attack', `${(basic.effects || []).map(effectText).join(', ')} · range ${basic.range}`) : null,
+    typeof u.ready_in === 'number' ? row('Next attack', u.windup_left ? `lands or launches in ${(u.windup_left / 10).toFixed(1)} s` : u.ready_in ? `ready in ${(u.ready_in / 10).toFixed(1)} s` : 'ready') : null));
 }

@@ -6,7 +6,8 @@ integer milli-cells (cell c is centred at c * 1000). Every later tick the
 projectile moves `speed` milli-cells straight toward its target (the target
 unit's current cell: it homes, or the fixed ground cell). It resolves on the
 tick it arrives, together with everything else that resolves on that tick. It
-is destroyed without effect if it enters a wall cell or its target unit dies.
+is destroyed without effect if it enters a wall cell (unless the ability has
+`projectile_ignores_walls`) or its target unit dies.
 """
 from __future__ import annotations
 
@@ -15,7 +16,7 @@ from math import isqrt
 from .ruleset import effective_stats
 
 
-def launch(sim, unit, ab, tgt, cell, start) -> None:
+def launch(sim, unit, ab, tgt, cell, start, power=None) -> None:
     pid = "p%d" % sim.next_projectile
     sim.next_projectile += 1
     pct = 100
@@ -24,7 +25,7 @@ def launch(sim, unit, ab, tgt, cell, start) -> None:
     proj = {"id": pid, "src": unit, "team": unit.team, "ability": ab["id"], "ab": ab,
             "x": unit.pos[0] * 1000, "y": unit.pos[1] * 1000, "speed": ab["proj"],
             "target": tgt.id if tgt is not None else cell, "pct": pct, "start": start,
-            "born": sim.tick}
+            "born": sim.tick, "power": power}
     sim.projectiles.append(proj)
     fields = {"id": pid, "src": unit.id, "ability": ab["id"], "from": list(unit.pos),
               "target": proj["target"] if tgt is not None else list(cell), "speed_mc": ab["proj"]}
@@ -64,11 +65,11 @@ def advance_projectiles(sim, resolutions) -> None:
         if dist <= speed:
             resolutions.append({"unit": p["src"], "ab": p["ab"], "tgt": tgt,
                                 "cell": None if tgt is not None else target,
-                                "start": p["start"], "pct": p["pct"]})
+                                "start": p["start"], "pct": p["pct"], "power": p["power"]})
             continue
         p["x"] += (1 if dx > 0 else -1) * (abs(dx) * speed // dist)
         p["y"] += (1 if dy > 0 else -1) * (abs(dy) * speed // dist)
-        if any(not grid.inside(c) or grid.wall[c[1]][c[0]] for c in cells_at(p["x"], p["y"])):
+        if not p["ab"]["through_walls"] and any(not grid.inside(c) or grid.wall[c[1]][c[0]] for c in cells_at(p["x"], p["y"])):
             sim.emit("projectile_blocked", sim.seers(p["src"]), id=p["id"], src=p["src"].id,
                      ability=p["ability"], pos=[p["x"] // 1000, p["y"] // 1000])
             continue
@@ -91,4 +92,14 @@ def visible_projectiles(sim, team) -> list:
                     "ability": p["ability"], "pos": [p["x"] / 1000, p["y"] / 1000],
                     "target": target if isinstance(target, str) else list(target),
                     "speed_mc": p["speed"]})
+        if sim.match is not None and sim.match.mech.farming is not None:
+            hits = [e for e in p["ab"]["effects"] if e["type"] == "damage"]
+            if p["power"] is None:
+                out[-1]["damage"] = sum(e["amount"] * p["pct"] // 100 for e in hits)
+            elif team not in (None, p["team"]) and p["src"].kind == "hero" \
+                    and p["src"].id not in sim.visible[team]:
+                out[-1]["damage"] = None        # would tell the items and level of a hero it does not see
+            else:
+                kind = sim.units[target].kind if isinstance(target, str) else None
+                out[-1]["damage"] = sum(sim.match.combat.strike(e, p["power"], kind)[0] for e in hits)
     return out

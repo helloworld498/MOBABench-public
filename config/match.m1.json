@@ -1,0 +1,10 @@
+{
+ "version": "m1",
+ "extends": "m0",
+ "time_cap_ticks": {"3v3": 6000, "5v5": 6000},
+ "mechanics": {
+  "structure_resistance": {"radius": 6, "damage_taken_pct": 20},
+  "tower_ramp": {"pct_per_hit": 50, "max_bonus_pct": 200, "reset_ticks": 30},
+  "free_approach": true
+ }
+}

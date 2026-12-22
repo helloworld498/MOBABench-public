@@ -9,10 +9,14 @@ from mobabench.match.bots import team_bots
 from mobabench.sim import Sim
 
 ENEMY_HERO_KEYS = {"id", "team", "kit", "kind", "pos", "hp", "max_hp", "shield", "alive", "stun",
-                   "slow", "action", "known_cooldowns", "level", "items", "recall_left"}
+                   "slow", "action", "known_cooldowns", "level", "items", "recall_left", "mana", "max_mana",
+                   "plating", "insulation", "energy_reduction"}
+STATISTICS = {"damage_pct", "speed_mc", "attributes", "plating", "insulation", "energy_reduction", "basic_attack",
+              "buffs", "mana", "max_mana", "damage_dealt_pct", "healing_and_shielding_pct", "slow", "max_hp"}
 REMEMBERED_KEYS = {"id", "kit", "last_seen_pos", "last_seen_tick", "last_seen_hp",
-                   "known_cooldowns", "known_dead", "last_seen_level", "last_seen_items"}
-PRIVATE_EVENTS = ("bounty", "buy", "ward_placed", "order_accepted", "order_rejected", "message",
+                   "known_cooldowns", "known_dead", "last_seen_level", "last_seen_items", "last_seen_mana",
+                   "last_seen_stats"}
+PRIVATE_EVENTS = ("bounty", "buy", "sell", "ward_placed", "order_accepted", "order_rejected", "message",
                   "sighted", "lost_sight", "reveal", "target_lost")
 FORBIDDEN = ("meta", "seed", "hurt_by", "hit_hero", "assignment_report", "match_log", "stats")
 
@@ -46,9 +50,10 @@ def _check_obs(sim, uid, obs) -> int:
     seen = sim.visible[team]
     stale = 0
     for e in obs["enemies_visible"]:
-        assert e["id"] in seen and set(e) <= ENEMY_HERO_KEYS, set(e) - ENEMY_HERO_KEYS
+        assert e["id"] in seen and set(e) <= ENEMY_HERO_KEYS | STATISTICS, set(e) - ENEMY_HERO_KEYS
     for u in obs["units_other"]:
         assert u["team"] == team or u["id"] in seen
+        assert "gold" not in u or u["kind"] == "minion"          # what its death pays; not private
     for r in obs["enemies_remembered"]:
         assert set(r) <= REMEMBERED_KEYS and r["id"] not in seen
         mem = sim.memory[team].get(r["id"])
@@ -57,13 +62,14 @@ def _check_obs(sim, uid, obs) -> int:
             assert r["last_seen_pos"] is None and r["last_seen_level"] is None
         else:
             assert r["last_seen_pos"] == list(mem["pos"]) and r["last_seen_tick"] == mem["tick"]
+            assert set(r["last_seen_stats"]) <= STATISTICS and r["last_seen_stats"] == mem["stats"]
             assert r["last_seen_level"] == mem["level"] and r["last_seen_items"] == mem["items"]
             if list(true.pos) != r["last_seen_pos"] or true.m["level"] != r["last_seen_level"]:
                 stale += 1
     for path, value in walk_json(obs):
         assert value not in FORBIDDEN, path
         if value == "gold":
-            assert path.startswith(("/you/", "/allies/", "/events/")), path   # own bounty/buy
+            assert path.startswith(("/you/", "/allies/", "/events/", "/units_other/")), path
     for ev in obs["events"]:
         if ev["type"] in PRIVATE_EVENTS:
             who = ev.get("unit") or ev.get("from") or ev.get("team")
@@ -89,10 +95,11 @@ def test_hidden_enemy_state_is_never_refreshed(played):
     uid = hidden[0]
     before = json.dumps([sim.observe("w1"), sim.team_frame("west")], sort_keys=True)
     foe = sim.units[uid]
-    saved = (foe.pos, foe.hp, dict(foe.m), list(foe.m["items"]))
+    saved = (foe.pos, foe.hp, dict(foe.m), list(foe.m["items"]), list(foe.mods))
     foe.m["gold"] += 5000
     foe.m["level"] += 3
-    foe.m["items"].append("edge")
+    foe.m["items"].append("ingot")
+    foe.mods.append({"stat": "plating", "add": 50})
     foe.hp = max(1, foe.hp - 37)
     after = json.dumps([sim.observe("w1"), sim.team_frame("west")], sort_keys=True)
     assert before == after
@@ -100,7 +107,7 @@ def test_hidden_enemy_state_is_never_refreshed(played):
     assert spectator != json.dumps(None)
     foe.m.update(saved[2])
     foe.m["items"] = saved[3]
-    foe.hp = saved[1]
+    foe.hp, foe.mods = saved[1], saved[4]
 
 
 def test_team_frames_hide_enemy_gold_and_unseen_units(played):
@@ -111,7 +118,8 @@ def test_team_frames_hide_enemy_gold_and_unseen_units(played):
         for u in frame["units"]:
             assert u["team"] == team or u["id"] in seen
             if u["team"] != team:
-                assert "gold" not in u and "order" not in u and "cd" not in u and "xp" not in u
+                assert "gold" not in u or u["kind"] == "minion"
+                assert "item_cd" not in u and "order" not in u and "cd" not in u and "xp" not in u
         assert list(frame["match"]["gold"]) == [team]
         assert "stats" not in frame["match"] and "sites" not in frame["match"]
     spec = sim.spectator_frame()

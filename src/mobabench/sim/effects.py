@@ -15,15 +15,18 @@ from __future__ import annotations
 
 from .grid import in_range, line_steps
 from .orders import set_hold
-from .ruleset import effective_stats
+from .ruleset import STRUCTURES, effective_stats
 
 
-def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
+def apply_resolutions(sim, resolutions, detonations, cast_events, extra=()) -> None:
     tick = sim.tick
     units = sim.units
     occ0 = {units[i].pos for i in sim.order_ids if units[i].alive}
     match = sim.match
-    hits: dict = {}      # victim id -> [(src id, ability id, amount, field id)]
+    combat = None if match is None else match.combat
+    neutrals = None if match is None else match.neutrals
+    # victim id -> [(src id, ability id, amount, field id, details for combat.py or None)]
+    hits: dict = {}
     stuns: dict = {}     # victim id -> [(src id, ability id, ticks, cause)]
     heals = []
     dashes = []
@@ -38,15 +41,22 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
                 tgt.stun_until = min(tgt.stun_until, tick)
                 tgt.slow_pct = 0
                 tgt.slow_until = min(tgt.slow_until, tick)
+                if neutrals is not None:
+                    neutrals.slowed.pop(tgt.id, None)
                 sim.emit("cleanse", sim.seers(tgt), src=u.id, dst=tgt.id, ability=ab["id"])
             elif et == "shield":
                 cur = tgt.shield if tgt.shield_until > tick else 0
                 until = tick + e["ticks"]
-                if e["amount"] > cur or (e["amount"] == cur and until > tgt.shield_until):
-                    tgt.shield = e["amount"]
+                size = e["amount"]
+                if combat is not None:
+                    size = combat.amount(size, e, r["power"], bonus=False)
+                if neutrals is not None:
+                    size = neutrals.support(u, size)
+                if size > cur or (size == cur and until > tgt.shield_until):
+                    tgt.shield = size
                     tgt.shield_until = until
                 sim.emit("shield", sim.seers(tgt), src=u.id, dst=tgt.id, ability=ab["id"],
-                         amount=e["amount"], ticks=e["ticks"])
+                         amount=size, ticks=e["ticks"])
             elif et == "parry":
                 tgt.parry_until = max(tgt.parry_until, tick + e["ticks"])
                 tgt.parry_stun = e["stun_ticks"]
@@ -61,6 +71,10 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
         if u.m is not None:
             pct = r["pct"] if "pct" in r else effective_stats(u, sim.kits[u.kit], tick)["damage_pct"]
         if ab["target"] == "enemy":
+            if match is not None and not match.vulnerable(sim, tgt):      # protected again on the way
+                sim.emit("miss", sim.seers(u), src=u.id, ability=ab["id"], target=tgt.id,
+                         reason="target_invulnerable")
+                continue
             if match is None:
                 sim.note_cast(tgt.team, u, ab, r["start"])
                 _reveal(sim, u, tgt.team, reveal_ticks)
@@ -78,45 +92,87 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
             et = e["type"]
             if et == "damage":
                 amount = e["amount"] if pct == 100 else e["amount"] * pct // 100
-                hits.setdefault(tgt.id, []).append((u.id, ab["id"], amount, None))
+                info = None
+                if combat is not None:
+                    amount, crit = combat.strike(e, r["power"], tgt.kind)
+                    info = {"type": e["damage_type"], "power": r["power"], "crit": crit,
+                            "basic": ab["basic"], "added": None, "ignores_pct": e["penetration_pct"]}
+                hits.setdefault(tgt.id, []).append((u.id, ab["id"], amount, None, info))
             elif et == "stun":
-                if tgt.kind not in ("tower", "core"):      # structures cannot be stunned
+                if tgt.kind not in STRUCTURES:      # structures cannot be stunned
                     stuns.setdefault(tgt.id, []).append((u.id, ab["id"], e["ticks"], None))
             elif et == "heal":
-                heals.append((u, ab, tgt, e["amount"]))
+                size = e["amount"] if combat is None else combat.amount(e["amount"], e, r["power"], bonus=False)
+                heals.append((u, ab, tgt, size if neutrals is None else neutrals.support(u, size)))
             elif et == "dash":
                 dashes.append((u, ab, r["cell"]))
             elif et == "field":
-                new_fields.append((u, ab, r["cell"], e, pct))
+                new_fields.append((u, ab, r["cell"], e, pct, r.get("power")))
+        if combat is not None and tgt is not None:
+            for amount, added in combat.added_hits(sim, u, ab, tgt, r["power"]):
+                hits.setdefault(tgt.id, []).append((u.id, ab["id"], amount, None, {
+                    "type": "energy", "power": r["power"], "crit": False, "basic": True, "added": added}))
     for f in detonations:
         for uid in sim.order_ids:
             v = units[uid]
             if v.alive and v.team != f["team"] and v.pos in f["cells"] and (
                     match is None or match.vulnerable(sim, v)):
-                hits.setdefault(uid, []).append((f["src"], f["ability"], f["damage"], f["id"]))
+                info = None if combat is None else {
+                    "type": f["damage_type"], "power": f["power"], "crit": False, "basic": False,
+                    "added": None}
+                hits.setdefault(uid, []).append((f["src"], f["ability"], f["damage"], f["id"], info))
+
+    for vid, hit in extra:              # area damage of neutral guards, burns
+        hits.setdefault(vid, []).append(hit)
 
     # damage: shields absorb first; several hits on one victim all land
     killers = {}
     for vid in sorted(hits):
         v = units[vid]
         seers = sim.seers(v)
-        for src, aid, amount, fid in sorted(hits[vid], key=lambda h: (h[0], h[1])):
+        hp_before = v.hp
+        by_hero = {}                    # direct damage by source, for the sovereign buff
+        for src, aid, amount, fid, info in sorted(hits[vid], key=lambda h: (h[0], h[1])):
+            full = amount
+            direct = info is None or info["added"] is None or "burn" not in info["added"]
+            if match is not None:
+                amount = match.mech.hit(sim, units.get(src), v, amount)
+                if neutrals is not None and direct:
+                    amount = neutrals.dealt(sim, units.get(src), v, amount)
+            if combat is not None:
+                amount = combat.reduce(sim, units.get(src), v, amount, info, hp_before)
             absorbed = 0
             if v.shield > 0 and v.shield_until > tick:
                 absorbed = min(v.shield, amount)
                 v.shield -= absorbed
             was_up = v.hp > 0
             v.hp = max(0, v.hp - (amount - absorbed))
+            if direct and src in units:
+                by_hero[src] = by_hero.get(src, 0) + amount - absorbed
             if was_up and v.hp == 0:
                 killers[vid] = src
             ev = {"src": src, "dst": vid, "ability": aid, "amount": amount, "hp": v.hp}
             if absorbed:
                 ev["absorbed"] = absorbed
+            if amount < full:
+                ev["resisted"] = full - amount
             if fid is not None:
                 ev["field"] = fid
+            if info is not None:
+                ev["damage_type"] = info["type"]
+                if info["crit"]:
+                    ev["critical"] = True
+                if info["added"]:
+                    ev.update(info["added"])
             sim.emit("attack_hit", seers, **ev)
             if match is not None:
-                match.on_damage(sim, v, src, amount - absorbed)
+                match.on_damage(sim, v, src, amount - absorbed, direct)
+            if combat is not None:
+                combat.landed(sim, units.get(src), v, info)
+        by = None if neutrals is None else neutrals.struck(sim, v, by_hero)
+        if by is not None:
+            v.hp, killers[vid] = 0, by
+            sim.emit("executed", seers, src=by, dst=vid)
 
     # 3. heals never bring back a unit that was reduced to 0 on this tick
     for u, ab, tgt, amount in heals:
@@ -149,7 +205,7 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
     # 5. stuns; a stun cancels a windup that has not completed yet
     for vid in sorted(stuns):
         v = units[vid]
-        if not v.alive:
+        if not v.alive or v.m is not None and v.m.get("steadfast"):
             continue
         seers = sim.seers(v)
         for src, aid, ticks, cause in sorted(stuns[vid], key=lambda s: (s[0], s[1])):
@@ -161,7 +217,7 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
         if v.windup is not None:
             sim.emit("interrupt", seers, unit=vid, ability=v.windup["ability"], cause="stun")
             v.windup = None
-            if v.order is not None and v.order["kind"] == "cast":
+            if v.order is not None and v.order["kind"] in ("cast", "attack_once"):
                 set_hold(v)
 
     # 6. dashes
@@ -169,7 +225,7 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
         _apply_dashes(sim, dashes, occ0, cast_events)
 
     # 7. fields
-    for u, ab, cell, e, pct in new_fields:
+    for u, ab, cell, e, pct, power in new_fields:
         fid = "f%d" % sim.next_field
         sim.next_field += 1
         if e["damage"]:
@@ -184,6 +240,9 @@ def apply_resolutions(sim, resolutions, detonations, cast_events) -> None:
             "radius2": e["radius2"], "armed": armed, "expire": expire,
             "damage": e["damage"] * pct // 100, "slow_pct": e["slow_pct"],
             "cells": frozenset(sim.grid.disc(cell, e["radius2"]))})
+        if combat is not None:
+            sim.fields[-1].update(damage=combat.amount(e["damage"], e, power) if e["damage"] else 0,
+                                  damage_type=e["damage_type"], power=power)
 
 
 def _reveal(sim, actor, team, ticks) -> None:

@@ -1,0 +1,51 @@
+{
+ "version": "m3",
+ "resistances": {"kits": {
+  "anvil": {"resist": {"plating": 45, "insulation": 35, "plating_per_level": 4, "insulation_per_level": 3}},
+  "rasp": {"resist": {"plating": 40, "insulation": 30, "plating_per_level": 3, "insulation_per_level": 2.5}},
+  "dart": {"resist": {"plating": 30, "insulation": 25, "plating_per_level": 2.5, "insulation_per_level": 2}},
+  "mend": {"resist": {"plating": 25, "insulation": 30, "plating_per_level": 2, "insulation_per_level": 2}},
+  "loom": {"resist": {"plating": 23, "insulation": 27, "plating_per_level": 1.5, "insulation_per_level": 2},
+           "abilities": {"burst": {"damage_type": "energy"}}},
+  "quill": {"resist": {"plating": 25, "insulation": 25, "plating_per_level": 2, "insulation_per_level": 1.5}}
+ }},
+ "mana": {"kits": {
+  "anvil": {"mana": {"max": 320, "regen": 3}, "costs": {"bash": 50, "guard": 60}},
+  "loom": {"mana": {"max": 450, "regen": 5}, "costs": {"burst": 75, "snare": 60}},
+  "mend": {"mana": {"max": 400, "regen": 4}, "costs": {"mend": 70, "aegis": 65}}
+ }},
+ "shop": {"kits": {
+  "anvil": {"abilities": {"attack": {"force_pct": 100}, "bash": {"force_pct": 80, "flux_pct": 60},
+                          "guard": {"force_pct": 60, "flux_pct": 80}}},
+  "rasp": {"abilities": {"attack": {"force_pct": 100}}},
+  "dart": {"abilities": {"attack": {"force_pct": 100}, "strike": {"force_pct": 160, "flux_pct": 120}}},
+  "quill": {"abilities": {"attack": {"force_pct": 100}},
+            "ability_fields": {"attack": {"added_damage": {"flux_pct": 15}},
+                               "hop": {"next_attack_damage": {"flux_pct": 40, "ticks": 50}}}},
+  "loom": {"abilities": {"attack": {"force_pct": 100, "flux_pct": 30}, "burst": {"flux_pct": 120}}},
+  "mend": {"abilities": {"attack": {"force_pct": 100, "flux_pct": 30}, "mend": {"flux_pct": 90},
+                         "aegis": {"flux_pct": 90}}}
+ }},
+ "siege_minions": {"add_kits": [
+  {"id": "minion_siege", "name": "Siege minion", "role": "minion", "shape": "dot", "hp": 500,
+   "speed_mc": 220, "sight": 5, "abilities": [
+    {"id": "attack", "basic": true, "target": "enemy", "range": 4.5, "windup_ticks": 0, "lock_ticks": 0,
+     "cooldown_ticks": 20, "needs_los": true, "projectile_speed_mc": 700,
+     "effects": [{"type": "damage", "amount": 40}]}]}
+ ]},
+ "not_yet_playable": {
+  "note": "Numbers supplied so far. Never loaded into a ruleset: abilities and growth are still open.",
+  "kits": [
+   {"id": "vesper", "name": "Vesper", "hp": 750, "speed_mc": 350, "plating": 27, "insulation": 25},
+   {"id": "atlas", "name": "Atlas", "hp": 1350, "speed_mc": 200, "plating": 45, "insulation": 35},
+   {"id": "echo", "name": "Echo", "hp": 700, "speed_mc": 250, "plating": 23, "insulation": 27},
+   {"id": "fang", "name": "Fang", "hp": 900, "speed_mc": 300, "plating": 35, "insulation": 28, "passive": "Frenzy"},
+   {"id": "beacon", "name": "Beacon", "hp": 800, "speed_mc": 250, "plating": 25, "insulation": 28},
+   {"id": "cinder", "name": "Cinder", "hp": 750, "speed_mc": 250, "plating": 23, "insulation": 27},
+   {"id": "hollow", "name": "Hollow", "hp": 1000, "speed_mc": 250, "plating": 35, "insulation": 35},
+   {"id": "relay", "name": "Relay", "hp": 850, "speed_mc": 250, "plating": 25, "insulation": 30, "ability": "Slipstream"},
+   {"id": "thorn", "name": "Thorn", "hp": 1150, "speed_mc": 200, "plating": 50, "insulation": 30},
+   {"id": "vector", "name": "Vector", "hp": 700, "speed_mc": 250, "plating": 25, "insulation": 25}
+  ]
+ }
+}

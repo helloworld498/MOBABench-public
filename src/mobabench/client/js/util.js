@@ -81,10 +81,11 @@ export function orderText(o) {
   switch (o.kind) {
     case 'move': return 'move ' + (o.path || []).map(cellText).join(' > ');
     case 'attack': return 'attack ' + o.target;
+    case 'attack_once': return 'attack once ' + o.target;
     case 'cast':
       return 'cast ' + o.ability + (o.target === undefined || o.target === null ? '' : ' on ' + cellText(o.target));
     case 'hold': return 'hold';
-    case 'buy': return 'buy ' + (o.item || '?');
+    case 'buy': case 'sell': case 'use': return `${o.kind} ${o.item || '?'}`;
     case 'recall': return 'recall to base';
     case 'ward': return 'ward at ' + cellText(o.target);
     default: return o.kind ? String(o.kind) : JSON.stringify(o);
@@ -97,6 +98,10 @@ const REASONS = {
   bad_at: 'tick offsets must be whole numbers inside the window and strictly increasing',
   no_seat: 'no seat in this session',
   bad_syntax: 'malformed order',
+  not_enough_mana: 'not enough mana',
+  already_held: 'this completed item is already held',
+  item_not_held: 'the hero does not hold this item',
+  item_has_no_use: 'this item cannot be activated',
   target_not_visible: 'target is not visible',
   out_of_range: 'target is out of range',
   on_cooldown: 'ability is on cooldown',
@@ -104,7 +109,8 @@ const REASONS = {
   too_many_orders: 'too many orders in one window',
   target_lost: 'target was lost from sight',
   target_dead: 'target is already down',
-  target_invulnerable: 'target is protected (guarded by an outer tower)',
+  target_invulnerable: 'target is protected (a structure that guards it stands)',
+  level_too_low: 'the hero needs a higher level for this ability',
   unknown_item: 'no such item',
   not_in_base: 'items can only be bought in your base',
   not_enough_gold: 'not enough gold',

@@ -9,11 +9,12 @@ from matchkit import check_invariants
 from mobabench.match import build_match
 from mobabench.match.bots import STYLES, make_bot, team_bots
 from mobabench.match.cli import main, play
+from mobabench.match.setup import match_config
 from mobabench.sim import Sim, run_episode, verify_replay
 
 
-def run_checked(map_name, west, east, every=1, cap=None):
-    sc, rs = build_match(map_name, time_cap_ticks=cap)
+def run_checked(map_name, west, east, every=1, cap=None, version="m0"):
+    sc, rs = build_match(map_name, time_cap_ticks=cap, version=version)
     bots = team_bots(sc, {"west": west, "east": east})
     born, state = {}, {"peak": 0, "oldest": 0}
 
@@ -59,6 +60,14 @@ def test_full_5v5_match_terminates_legally():
     assert len(replay["match_log"]["heroes"]) == 10
 
 
+@pytest.mark.parametrize("map_name,every", [("splitfork", 1), ("threereach", 10)])
+def test_m1_matches_stay_legal(map_name, every):
+    replay, _, state = run_checked(map_name, "pusher", "skirmisher", every=every, version="m1")
+    assert replay["errors"] == [] and replay["complete"]        # by core or at the time cap
+    assert state["peak"] < 220 and state["oldest"] < 1200
+    assert sum(s["towers"] for s in replay["match_log"]["stats"].values()) >= 1
+
+
 def twin(uid):
     if uid.startswith("warden"):
         return uid
@@ -84,7 +93,9 @@ def mirrored(sim) -> bool:
     ("splitfork", "skirmisher", 3000), ("splitfork", "rotator", 1500),
     ("threereach", "pusher", 1200)])
 def test_identical_mirrored_bots_play_a_mirrored_game_and_draw(map_name, style, cap):
-    sc, rs = build_match(map_name, time_cap_ticks=cap)
+    cfg = match_config()
+    cfg["mechanics"]["shop"]["crit_luck"] = "mirrored"        # chance is the only other asymmetry
+    sc, rs = build_match(map_name, time_cap_ticks=cap, match_cfg=cfg)
     bots = team_bots(sc, {"west": style, "east": style})
     bad = []
 

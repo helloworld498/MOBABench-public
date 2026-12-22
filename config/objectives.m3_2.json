@@ -1,0 +1,53 @@
+{
+ "nests": {
+  "kits": ["brood_1", "brood_2", "brood_3"], "spawn_ticks": [900, 2100, 3300], "leash_range": 6,
+  "gold": 60, "xp": 75,
+  "reward": {"minion_hp_pct": 2, "minion_damage_pct": 2, "reinforcement": "minion_melee", "every_waves": [[3, 3], [6, 2], [9, 1]]}
+ },
+ "convergence": {
+  "kits": ["convergence_1", "convergence_2", "convergence_3"], "first_spawn_tick": 1200, "respawn_ticks": 1800,
+  "announce_ticks": 450, "leash_range": 6, "gold": [50, 65, 80], "xp": [150, 225, 300],
+  "heavy": {"every": 4, "damage_pct": 150, "radius": 2}, "pulses": [],
+  "variants": {
+   "ember": {"damage_dealt_pct": 6}, "iron": {"plating": 12, "insulation": 12}, "vital": {"max_hp_pct": 8},
+   "swift": {"speed_mc": 25}, "astral": {"recovery": 10}, "dawn": {"support_pct": 15}
+  },
+  "ascension": {"captures": 2, "combinations": {}}
+ },
+ "warden": {
+  "kits": ["warden_siege"], "first_spawn_tick": 3600, "respawn_ticks": 1800, "hp_growth": 500, "leash_range": 6,
+  "gold": [100], "xp": [400], "heavy": {"every": 5, "damage_pct": 150, "radius": 0},
+  "pulses": [{"id": "shockwave", "every_ticks": 80, "telegraph_ticks": 0, "center": "self", "radius": 4, "damage": 180,
+              "damage_type": "energy", "slow_pct": 30, "slow_ticks": 20}],
+  "buff": {"ticks": 900, "damage_dealt_pct": 15, "structure_damage_pct": 20, "recall_ticks": 30,
+           "minion_shield": {"amount": 150, "radius": 6, "every_ticks": 100}}
+ },
+ "sovereign": {
+  "kits": ["sovereign"], "after_ascension_ticks": 1800, "respawn_ticks": 2400, "hp_growth": 750, "leash_range": 6,
+  "gold": [125], "xp": [500], "heavy": null,
+  "pulses": [{"id": "rupture", "every_ticks": 70, "telegraph_ticks": 10, "center": "target", "radius": 2, "damage": 300,
+              "damage_type": "energy", "slow_pct": 0, "slow_ticks": 0},
+             {"id": "dominion", "every_ticks": 120, "telegraph_ticks": 0, "center": "self", "radius": 5, "damage": 200,
+              "damage_type": "kinetic", "slow_pct": 0, "slow_ticks": 0}],
+  "buff": {"ticks": 900, "burn_max_hp_pct": 3, "burn_ticks": 30, "burn_every_ticks": 10, "execute_below_pct": 12,
+           "pursuit_speed_pct": 10}
+ },
+ "kits": [
+  {"id": "brood_1", "name": "Brood creature", "role": "neutral", "shape": "claw", "hp": 700, "speed_mc": 250, "sight": 8, "resist": {"plating": 20, "insulation": 20},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 40}]}]},
+  {"id": "brood_2", "name": "Brood creature", "role": "neutral", "shape": "claw", "hp": 950, "speed_mc": 250, "sight": 8, "resist": {"plating": 20, "insulation": 20},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 55}]}]},
+  {"id": "brood_3", "name": "Brood creature", "role": "neutral", "shape": "claw", "hp": 1200, "speed_mc": 250, "sight": 8, "resist": {"plating": 20, "insulation": 20},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 70}]}]},
+  {"id": "convergence_1", "name": "Convergence", "role": "neutral", "shape": "crown", "hp": 2200, "speed_mc": 250, "sight": 8, "resist": {"plating": 30, "insulation": 30},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 3, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 85}]}]},
+  {"id": "convergence_2", "name": "Convergence", "role": "neutral", "shape": "crown", "hp": 3500, "speed_mc": 250, "sight": 8, "resist": {"plating": 40, "insulation": 40},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 3, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 120}]}]},
+  {"id": "convergence_3", "name": "Convergence", "role": "neutral", "shape": "crown", "hp": 5000, "speed_mc": 250, "sight": 8, "resist": {"plating": 50, "insulation": 50},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 3, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 155}]}]},
+  {"id": "warden_siege", "name": "Warden", "role": "neutral", "shape": "crown", "hp": 6000, "speed_mc": 250, "sight": 8, "resist": {"plating": 60, "insulation": 60},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 3, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 180}]}]},
+  {"id": "sovereign", "name": "Sovereign", "role": "neutral", "shape": "crown", "hp": 9000, "speed_mc": 250, "sight": 8, "resist": {"plating": 75, "insulation": 75},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 3, "windup_ticks": 0, "lock_ticks": 0, "cooldown_ticks": 10, "needs_los": true, "effects": [{"type": "damage", "amount": 220}]}]}
+ ]
+}

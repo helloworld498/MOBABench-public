@@ -7,6 +7,7 @@ from __future__ import annotations
 import argparse
 import json
 import mimetypes
+import os
 import re
 import threading
 import traceback
@@ -15,12 +16,14 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .explain import explain, first_divergence, markers, explain_match, match_markers
+from .live import FRAME_TICKS, LiveStore
 from .sessions import SessionManager, policy_names
 from .store import CLIENT_DIR, ROOT, ReplayStore, ScenarioStore
 
 MAX_BODY = 1_000_000
 SCENARIOS = ScenarioStore()
 REPLAYS = ReplayStore()
+LIVE = LiveStore()
 SESSIONS = SessionManager(REPLAYS)
 _FRAME_CACHE: dict[tuple, list] = {}
 _FRAME_LOCK = threading.Lock()
@@ -60,8 +63,44 @@ def replay_frames(replay_id: str, view: str, every: int | None = None) -> list[d
     return frames
 
 
-def replay_payload(replay_id: str, view: str, every: int | None = None) -> dict:
+def viewer_static(hdr: dict) -> dict:
+    """The static block without anything that belongs to one player."""
     from mobabench.sim import Sim
+    scenario = hdr["scenario"]
+    sim = Sim(scenario, hdr.get("ruleset"))
+    static = dict(sim.static_for(sim.unit_ids()[0]))
+    static.pop("your_unit", None)
+    static.pop("your_team", None)
+    static["opening_assignments"] = {}
+    static["deadline_tick"] = scenario.get("max_ticks")
+    return static
+
+
+def live_payload(live_id: str, view: str, start: int) -> dict:
+    """Frames from number `start` on, plus the summary of everything so far."""
+    try:
+        got = LIVE.read(live_id, view, max(0, start))
+    except ValueError as exc:
+        raise ApiError(400, str(exc))
+    hdr, end = got["header"], got["end"] or {}
+    scenario, result = hdr["scenario"], end.get("result")
+    out = {
+        "id": live_id, "view": view, "from": max(0, start), "frames": got["frames"],
+        "status": got["status"], "age_s": got["age_s"], "replay": end.get("replay"), "result": result,
+        "markers": match_markers(got["spectator"]), "explanation": explain_match(got["spectator"], result),
+    }
+    if start <= 0:
+        out["static"] = viewer_static(hdr)
+        out["header"] = {
+            "scenario_id": scenario.get("id"), "public_id": scenario.get("public_id"), "title": live_id,
+            "family": "lane_match", "mode": "match", "frame_interval_ticks": FRAME_TICKS,
+            "controllers": hdr.get("controllers", {}), "seats": [], "ruleset": hdr.get("ruleset_hash"),
+            "decision_interval_ticks": scenario.get("decision_interval_ticks", 10),
+            "max_ticks": scenario.get("max_ticks"), "extra": hdr.get("extra", {})}
+    return out
+
+
+def replay_payload(replay_id: str, view: str, every: int | None = None) -> dict:
     replay = REPLAYS.load(replay_id)
     hdr = replay["header"]
     scenario = hdr["scenario"]
@@ -69,12 +108,7 @@ def replay_payload(replay_id: str, view: str, every: int | None = None) -> dict:
     spectator = frames if view == "spectator" else replay_frames(replay_id, "spectator", every)
     is_match = "match" in scenario
     seats = scenario.get("seats") or []
-    sim = Sim(scenario, hdr.get("ruleset"))
-    static = dict(sim.static_for(sim.unit_ids()[0]))
-    static.pop("your_unit", None)
-    static.pop("your_team", None)
-    static["opening_assignments"] = {}
-    static["deadline_tick"] = scenario.get("max_ticks")
+    static = viewer_static(hdr)
     meta = scenario.get("meta", {})
     return {
         "id": replay_id,
@@ -117,8 +151,11 @@ def match_meta() -> dict:
     try:
         from mobabench.match import build_match
         from mobabench.match.bots import STYLES
+        from mobabench.match.setup import five_map
+        first = (five_map(), "splitfork", "threereach")
         maps = []
-        for path in sorted((ROOT / "config" / "maps").glob("*.json")):
+        for path in sorted((ROOT / "config" / "maps").glob("*.json"),
+                           key=lambda p: (first.index(p.stem) if p.stem in first else len(first), p.stem)):
             scenario, _ = build_match(path.stem)
             heroes = [{"id": u["id"], "team": u["team"], "kit": u["kit"]}
                       for u in scenario["units"] if u.get("kind", "hero") == "hero"]
@@ -239,6 +276,13 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/pairs":
                 pairs = pairs_payload()
                 return [p for p in pairs if not p.get("blind")] if PARTICIPANT else pairs
+            if path == "/api/live":
+                return LIVE.listing()
+            m = re.fullmatch(r"/api/live/([A-Za-z0-9_.-]+)", path)
+            if m:
+                start = (query.get("from") or ["0"])[0]
+                return live_payload(m.group(1), (query.get("view") or ["spectator"])[0],
+                                    int(start) if start.isdigit() else 0)
             m = re.fullmatch(r"/api/replays/([A-Za-z0-9_.-]+)", path)
             if m:
                 _guard_blind_replay(m.group(1))
@@ -283,9 +327,14 @@ class Handler(BaseHTTPRequestHandler):
         raise ApiError(404, "unknown endpoint")
 
 
+class Server(ThreadingHTTPServer):
+    # on Windows address reuse would let two servers share a port, the older one answering
+    allow_reuse_address = os.name != "nt"
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="MOBABench local server")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=int(os.environ.get("PORT") or 8765))
     parser.add_argument("--no-browser", action="store_true")
     parser.add_argument("--participant", action="store_true",
                         help="for a human tester: blind scenarios only at random, their replays and "
@@ -293,7 +342,11 @@ def main(argv=None):
     args = parser.parse_args(argv)
     global PARTICIPANT
     PARTICIPANT = args.participant
-    server = ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    try:
+        server = Server(("127.0.0.1", args.port), Handler)
+    except OSError as exc:
+        raise SystemExit(f"port {args.port} is in use, perhaps by an earlier MOBABench server: stop that one "
+                         f"or add --port {args.port + 1}  ({exc})")
     url = f"http://127.0.0.1:{args.port}/"
     print(f"MOBABench server at {url}  (Ctrl+C to stop)", flush=True)
     if not args.no_browser:

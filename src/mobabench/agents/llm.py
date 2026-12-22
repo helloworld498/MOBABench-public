@@ -19,17 +19,28 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
+import threading
 import time
 from pathlib import Path
+
+from mobabench.sim.runner import FatalControllerError
 
 from .budget import BudgetError, Ledger, estimate_tokens
 
 ROOT = Path(__file__).resolve().parents[3]
 API_DIR = ROOT / "runs" / "api"
+BUSY_ATTEMPTS = 6        # rate limited or overloaded: not billed, so worth waiting for
+UNCONFIRMED_ATTEMPTS = 2 # timed out: each one is charged at its worst case
 
 
 class ModelCallError(RuntimeError):
     """Infrastructure failure of one call (not a game result)."""
+
+
+class ModelSetupError(ModelCallError, FatalControllerError):
+    """The API rejected the request itself (credentials, credit, model, parameters):
+    every further call would fail the same way, so the run must stop."""
 
 
 def _sdk():
@@ -38,10 +49,23 @@ def _sdk():
 
 
 def credentials_available() -> bool:
-    import os
+    """Is there a key, a token or a stored sign-in where the SDK would look for one?"""
     if os.environ.get("ANTHROPIC_API_KEY") or os.environ.get("ANTHROPIC_AUTH_TOKEN"):
         return True
-    return (Path.home() / ".config" / "anthropic").exists()
+    if os.environ.get("ANTHROPIC_CONFIG_DIR"):
+        base = Path(os.environ["ANTHROPIC_CONFIG_DIR"])
+    elif os.name == "nt" and os.environ.get("APPDATA"):
+        base = Path(os.environ["APPDATA"]) / "Anthropic"
+    else:
+        base = Path.home() / ".config" / "anthropic"
+    return any((base / "credentials").glob("*.json"))
+
+
+def _retry_wait(exc, attempt: int) -> float:
+    try:
+        return min(60.0, max(0.5, float(exc.response.headers.get("retry-after"))))
+    except (AttributeError, TypeError, ValueError):
+        return min(60.0, 2.0 * 2 ** attempt)
 
 
 class ModelClient:
@@ -53,25 +77,32 @@ class ModelClient:
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self.timeout_s = timeout_s
         self._client = None
+        self._lock = threading.Lock()
 
     def _api(self):
-        if self._client is None:
-            anthropic = _sdk()
-            # max_retries=0: each attempt must pass through the ledger, so the one
-            # bounded retry below is explicit instead of hidden inside the SDK.
-            self._client = anthropic.Anthropic(max_retries=0, timeout=self.timeout_s)
-        return self._client
+        anthropic = _sdk()
+        with self._lock:
+            if self._client is None:
+                # max_retries=0: each attempt must pass through the ledger, so the
+                # bounded retries below are explicit instead of hidden inside the SDK.
+                self._client = anthropic.Anthropic(max_retries=0, timeout=self.timeout_s)
+            return self._client
 
     def _store_prompt(self, system: str, user: str) -> str:
         digest = hashlib.sha256((system + "\x1e" + user).encode("utf-8")).hexdigest()[:16]
-        path = self.log_dir / "prompts" / f"{digest}.json"
-        if not path.exists():
-            path.parent.mkdir(parents=True, exist_ok=True)
-            path.write_text(json.dumps({"system": system, "user": user}, indent=1), encoding="utf-8")
+        system_id = "system-" + hashlib.sha256(system.encode("utf-8")).hexdigest()[:16]
+        folder = self.log_dir / "prompts"
+        with self._lock:
+            folder.mkdir(parents=True, exist_ok=True)
+            if not (folder / f"{system_id}.txt").exists():      # shared by every call of a match
+                (folder / f"{system_id}.txt").write_text(system, encoding="utf-8")
+            if not (folder / f"{digest}.json").exists():
+                (folder / f"{digest}.json").write_text(
+                    json.dumps({"system_id": system_id, "user": user}, indent=1), encoding="utf-8")
         return digest
 
     def _log(self, record: dict) -> None:
-        with (self.log_dir / "calls.jsonl").open("a", encoding="utf-8") as fh:
+        with self._lock, (self.log_dir / "calls.jsonl").open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(record, separators=(",", ":")) + "\n")
 
     def call(self, *, model: str, system: str, user: str, schema: dict, tag: dict,
@@ -82,8 +113,8 @@ class ModelClient:
         anthropic = _sdk()
         est_in = estimate_tokens(system) + estimate_tokens(user) + estimate_tokens(json.dumps(schema))
         prompt_id = self._store_prompt(system, user)
-        last_error = None
-        for attempt in (1, 2):
+        last_error, unconfirmed = None, 0
+        for attempt in range(1, BUSY_ATTEMPTS + 1):
             hold = self.ledger.reserve(model, est_in, max_tokens)   # may raise BudgetError
             started = time.time()
             record = {"batch": self.batch, "tag": tag, "model_requested": model, "effort": effort,
@@ -104,15 +135,19 @@ class ModelClient:
                 record.update(ok=False, error=type(exc).__name__, billing="unconfirmed_worst_case",
                               cost_usd=spent, latency_s=round(time.time() - started, 3))
                 self._log(record)
-                last_error = exc
+                last_error, unconfirmed = exc, unconfirmed + 1
+                if unconfirmed >= UNCONFIRMED_ATTEMPTS:
+                    break
                 continue
-            except (anthropic.RateLimitError, anthropic.InternalServerError) as exc:
+            except (anthropic.RateLimitError, anthropic.InternalServerError,
+                    anthropic.RequestTimeoutError, anthropic.ConflictError) as exc:
                 self.ledger.settle(hold, model, None, self.batch)   # rejected before billing
                 record.update(ok=False, error=type(exc).__name__, billing="not_billed",
                               cost_usd=0.0, latency_s=round(time.time() - started, 3))
                 self._log(record)
                 last_error = exc
-                time.sleep(4.0 * attempt)
+                if attempt < BUSY_ATTEMPTS:
+                    time.sleep(_retry_wait(exc, attempt))
                 continue
             except anthropic.APIStatusError as exc:
                 self.ledger.settle(hold, model, None, self.batch)
@@ -120,7 +155,7 @@ class ModelClient:
                               detail=str(exc.message)[:300], billing="not_billed", cost_usd=0.0,
                               latency_s=round(time.time() - started, 3))
                 self._log(record)
-                raise ModelCallError(f"{type(exc).__name__} ({exc.status_code}): {exc.message}") from exc
+                raise ModelSetupError(f"{type(exc).__name__} ({exc.status_code}): {exc.message}") from exc
             usage = response.usage.to_dict() if response.usage is not None else None
             if usage is None:
                 self.ledger.settle_unconfirmed(hold, model, self.batch)

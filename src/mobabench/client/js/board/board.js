@@ -13,7 +13,7 @@ import { drawRoutes, drawOverlay, drawAbsent } from './overlay.js';
 import { drawMatchGround, drawMatchStructures, drawMinion, drawNeutral, drawHeroAura, drawHeroDecor, drawMatchProjectiles, heroG } from './match.js';
 
 const MAX_CS = 44;
-const PICK_ORDER = { hero: 0, tower: 1, core: 1, neutral: 2, minion: 3 };
+const PICK_ORDER = { hero: 0, tower: 1, inhibitor: 1, core: 1, neutral: 2, minion: 3 };
 
 export class Board {
   constructor(host) {
@@ -328,7 +328,7 @@ export class Board {
     for (const d of draws) {
       if (d.alpha <= 0) continue;
       const kind = d.u.kind;
-      if (kind === 'tower' || kind === 'core') continue;
+      if (kind === 'tower' || kind === 'inhibitor' || kind === 'core') continue;
       if (kind === 'minion') { drawMinion(g, st, d.u, d.sx, d.sy, d.alpha, this.selected === d.u.id); continue; }
       if (kind === 'neutral') { drawNeutral(g, st, d.u, d.sx, d.sy, d.alpha, this.selected === d.u.id); continue; }
     }

@@ -14,6 +14,10 @@ from pathlib import Path
 MEMORY_CAP_CHARS = 1500
 _KEEP_EVENTS = ("cast", "attack_hit", "stun", "interrupt", "shield", "heal", "death",
                 "sighted", "lost_sight", "objective_owner", "target_lost", "end")
+# Lane matches run for minutes: these few events carry the story of the whole match.
+_MATCH_EVENTS = ("structure_destroyed", "structure_restored", "objective_announced", "objective_spawned", "objective_taken",
+                 "objective_despawned", "ascension", "respawn", "end")
+_OWN_EVENTS = ("buy", "sell", "level_up", "recall")
 
 
 class MemoryStore:
@@ -39,6 +43,14 @@ class MemoryStore:
         return text
 
 
+    def restore(self, agent_id: str, after_match: int) -> None:
+        """Load the memory an agent had after match number `after_match` of an interrupted series."""
+        folder = self.directory / agent_id
+        texts = [(folder / f"after_match_{n:02d}.txt").read_text(encoding="utf-8")
+                 for n in range(1, after_match + 1)]
+        self.history[agent_id], self._text[agent_id] = texts, texts[-1]
+
+
 class DigestRecorder:
     """Wraps a Controller and records what that seat saw and did during one match."""
 
@@ -55,6 +67,7 @@ class DigestRecorder:
         self.windows = 0
         self.last_obs: dict | None = None
         self.enemies_seen: dict[str, dict] = {}
+        self.story: list[dict] = []       # lane matches only
 
     def reset(self, static, unit_id):
         self.static = static
@@ -70,9 +83,15 @@ class DigestRecorder:
             self.orders.append({"tick": obs["tick"] + int(order.get("at", 0)), **brief})
         return action
 
+    def watch(self, obs):
+        """A boundary at which the unit is dead: no decision, but the player still sees it."""
+        self._absorb(obs)
+
     def _absorb(self, obs: dict) -> None:
         self.last_obs = obs
         for ev in obs.get("events", []):
+            if "match" in obs and self._in_story(ev, obs):
+                self.story.append(ev)
             if ev.get("type") in _KEEP_EVENTS:
                 self.events.append(ev)
         for fb in obs.get("feedback", []):
@@ -85,6 +104,15 @@ class DigestRecorder:
                                                              "first_seen_pos": enemy.get("pos")})
             seen["last_seen_tick"] = obs["tick"]
             seen["last_seen_pos"] = enemy.get("pos")
+
+    def _in_story(self, ev: dict, obs: dict) -> bool:
+        kind, unit = ev.get("type"), ev.get("unit")
+        if kind in _MATCH_EVENTS:
+            return True
+        if kind == "death":
+            heroes = [h["id"] for side in self.static["rosters"].values() for h in side]
+            return unit in heroes
+        return kind in _OWN_EVENTS and unit == self.unit_id
 
     def close(self, final_obs: dict | None) -> None:
         """Feed the terminal observation (the seat is entitled to see how it ended)."""
@@ -100,7 +128,14 @@ class DigestRecorder:
                     if e.get("type") == "attack_hit" and e.get("src") == self.unit_id)
         taken = sum(e.get("amount", 0) for e in self.events
                     if e.get("type") == "attack_hit" and e.get("dst") == self.unit_id)
+        lane = {} if "match" not in obs else {
+            "match_story": self.story[-120:],
+            "your_hero_at_end": {k: you.get(k) for k in ("level", "gold", "items")},
+            "score_at_end": obs["match"].get("score"),
+            "structures_at_end": [{k: s.get(k) for k in ("id", "team", "alive")}
+                                  for s in obs.get("structures", [])]}
         return {
+            **lane,
             "match": match_index + 1,
             "scenario": (obs.get("scenario") or {}).get("public_id"),
             "outcome": outcome,

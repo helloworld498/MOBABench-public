@@ -1,0 +1,32 @@
+{
+ "version": "m3.1",
+ "extends": "m3",
+ "time_cap_ticks": {"3v3": 6000, "5v5": 36000},
+ "levels": {"xp_to_reach": [0, 80, 190, 330, 500, 700, 930, 1190, 1480, 1800, 2150, 2530],
+            "max_hp_pct_per_level": 6, "damage_pct_per_level": 5},
+ "respawn": {"base_ticks": 80, "per_minute_ticks": 30, "max_ticks": 400},
+ "recall": {"channel_ticks": 60},
+ "defences": {
+  "tiers": ["outer", "inner", "base"],
+  "tower_kits": {"outer": "tower_outer", "inner": "tower_inner", "base": "tower_base"},
+  "core_towers": "tower_base", "inhibitor": "inhibitor", "core": "core_guarded"
+ },
+ "defence_kits": "structures.m3_1.json",
+ "mechanics": {
+  "structure_resistance": {"radius": 6, "damage_taken_pct": 20},
+  "tower_ramp": {"pct_per_hit": 50, "max_bonus_pct": 200, "reset_ticks": 30},
+  "free_approach": true,
+  "farming": {"mode": "precision"},
+  "resistances": true,
+  "mana": {"max_pct_per_level": 6, "regen_pct_per_level": 3, "base_restore_pct": 10},
+  "shop": {"max_slots": 6, "sell_pct": 70, "crit_luck": "independent"},
+  "minion_growth": {"interval_ticks": 600, "max_steps": 10, "damage_pct": 5, "gold": 1,
+                    "hp": {"minion_melee": 25, "minion_ranged": 15, "minion_siege": 40}},
+  "siege_minions": {"kit": "minion_siege", "first_tick": 1200, "every_waves": 4,
+                    "structure_damage_pct": 200, "gold": 40},
+  "structure_growth": {"interval_ticks": 600, "max_steps": 10},
+  "inhibitor": {"respawn_ticks": 1200},
+  "super_minions": {"kit": "minion_super", "structure_damage_pct": 175, "gold": 60,
+                    "hp_per_step": 60, "interval_ticks": 600, "max_steps": 10}
+ }
+}

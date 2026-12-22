@@ -81,6 +81,7 @@ export function sceneFromFrame(frame, st) {
     vision: frame.vision || (frame.visible_cells && st.yourTeam ? { [st.yourTeam]: frame.visible_cells } : {}),
     events: frame.events || [],
     match: frame.match || null,
+    thoughts: frame.thoughts || null, // what each hero last wrote, where the record has it
     trail: null,
     source: 'frame',
   });

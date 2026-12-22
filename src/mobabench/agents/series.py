@@ -11,18 +11,24 @@ Conditions
     competitive  both teams keep memory
     adaptation   both keep memory, and the environment and/or the opponent's
                  strategy changes after `change_after` matches
+`memory_units` replaces a condition's memory setting agent by agent. Optional team
+discussions before and after a match are described in discussion.py. The record is saved
+after every match, so an interrupted series can be continued (`resume`).
 """
 from __future__ import annotations
 
 import copy
 import json
 import time
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import asdict
 from pathlib import Path
 from typing import Callable, Protocol
 
-from mobabench.sim import Sim
+from mobabench.sim import FatalControllerError, Sim, drive
+from mobabench.sim.ruleset import STRUCTURES
 
-from .budget import BudgetError
+from .discussion import Talk, hold
 from .memory import DigestRecorder, MemoryStore, assert_digest_clean
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -52,36 +58,23 @@ def _teams(scenario: dict) -> list[str]:
 
 def play_match(scenario: dict, controllers: dict, ruleset: dict | None = None,
                labels: dict | None = None, extra: dict | None = None,
-               delay_s: Callable[[str, int], float] | None = None):
-    """One match with the standard observe-all / submit-all / advance loop.
+               delay_s: Callable[[str, int], float] | None = None,
+               workers: int = 1, on_window=None, seed: int = 0):
+    """One match with the shared observe-all / submit-all / advance loop (`sim.drive`).
 
     `delay_s(unit_id, tick)` injects wall-clock latency into a controller call;
     it exists to prove that inference time cannot change the outcome.
-    Returns (sim, replay, errors).
+    A spending limit or rejected credentials abort the match (never played on);
+    the exception then carries `partial_replay`. Returns (sim, replay, errors).
     """
-    sim = Sim(scenario, ruleset)
+    sim = Sim(scenario, ruleset, seed)
     for uid, ctl in controllers.items():
         ctl.reset(sim.static_for(uid), uid)
-    errors = []
-    while not sim.done:
-        actions = {}
-        for uid in sorted(controllers):
-            obs = sim.observe(uid)
-            if not obs["you"].get("alive", True):
-                continue
-            if delay_s:
-                time.sleep(max(0.0, delay_s(uid, sim.tick)))
-            try:
-                actions[uid] = controllers[uid].act(obs)
-            except BudgetError:       # spending limit: abort the whole run, never continue
-                raise
-            except Exception as exc:  # infrastructure failure, never a game result
-                errors.append({"tick": sim.tick, "unit": uid, "error": type(exc).__name__,
-                               "detail": str(exc)[:200]})
-        for uid, action in actions.items():
-            if action is not None:
-                sim.submit(uid, action)
-        sim.advance_window()
+    try:
+        errors = drive(sim, controllers, workers=workers, on_window=on_window, delay_s=delay_s)
+    except FatalControllerError as exc:
+        exc.partial_replay = sim.replay(controllers=labels, extra=extra)
+        raise
     replay = sim.replay(controllers=labels, extra=extra)
     replay["errors"] = errors
     return sim, replay, errors
@@ -90,7 +83,8 @@ def play_match(scenario: dict, controllers: dict, ruleset: dict | None = None,
 def match_metrics(sim: Sim, replay: dict, scenario: dict) -> dict:
     """Evaluator-side metrics from the full event log (never shown to agents)."""
     teams = _teams(scenario)
-    team_of = {u["id"]: u["team"] for u in scenario["units"]}
+    # heroes only: a lane match's scenario also lists towers and cores
+    team_of = {u["id"]: u["team"] for u in scenario["units"] if u.get("kind", "hero") == "hero"}
     out = {t: {"deaths": 0, "damage_dealt": 0, "casts": 0, "messages": 0, "orders": 0,
                "rejected": 0, "focus_windows": 0, "first_capture_tick": None,
                "units_alive": 0, "hp_fraction": 0.0} for t in teams}
@@ -117,7 +111,7 @@ def match_metrics(sim: Sim, replay: dict, scenario: dict) -> dict:
                 out[team]["messages"] += 1
             for order in action.get("orders") or []:
                 out[team]["orders"] += 1
-                if order.get("kind") in ("attack", "cast") and isinstance(order.get("target"), str):
+                if order.get("kind") in ("attack", "attack_once", "cast") and isinstance(order.get("target"), str):
                     targets[team].append((uid, order["target"]))
         for team, pairs in targets.items():
             by_target: dict[str, set] = {}
@@ -127,13 +121,25 @@ def match_metrics(sim: Sim, replay: dict, scenario: dict) -> dict:
                 out[team]["focus_windows"] += 1
     hp, max_hp = {t: 0 for t in teams}, {t: 0 for t in teams}
     for unit in sim.spectator_frame()["units"]:
+        if unit["id"] not in team_of:        # minions, structures and neutral units
+            continue
         team = unit["team"]
         max_hp[team] += unit.get("max_hp", 0)
         if unit.get("alive", True):
             out[team]["units_alive"] += 1
             hp[team] += max(0, unit.get("hp", 0))
+    stand, full = {t: 0 for t in teams}, {t: 0 for t in teams}
+    for unit in scenario["units"]:
+        if unit.get("kind") in STRUCTURES:
+            u = sim.units[unit["id"]]
+            full[u.team] += sim.kits[u.kit]["hp"]
+            stand[u.team] += max(0, u.hp) if u.alive else 0
     for team in teams:
+        # share of all tower and core hp still standing: a graded score for undecided matches
+        out[team]["structures_left"] = round(stand[team] / full[team], 4) if full[team] else None
         out[team]["hp_fraction"] = round(hp[team] / max_hp[team], 4) if max_hp[team] else 0.0
+        if "match_log" in replay:
+            out[team]["lane"] = copy.deepcopy(replay["match_log"]["stats"][team])
     return out
 
 
@@ -159,12 +165,22 @@ def run_series(*, agents: dict[str, SeriesAgent], scenario: dict, condition: str
                ruleset: dict | None = None, ruleset_after: dict | None = None,
                memory_team: str | None = None, cap_chars: int = 1500,
                series_id: str | None = None, out_dir: Path | None = None,
-               save_replays: bool = True, delay_s=None, labels: dict | None = None) -> dict:
+               save_replays: bool = True, delay_s=None, labels: dict | None = None,
+               workers: int = 1, on_window=None, on_match=None, memory_units=None,
+               talk: Talk | None = None, resume: bool = False, setup: dict | None = None,
+               seed: int = 0) -> dict:
     """Play `n_matches` between the same agents and return the series record.
 
     `scenario_after`, `agents_after` (unit id -> replacement agent) and
     `ruleset_after` describe the change applied from match `change_after`
     onward in the `adaptation` condition; they are ignored otherwise.
+    `workers` asks the seats concurrently (model seats wait on a network).
+    `on_match(index, replay, metrics)` is called after every finished match.
+    `memory_units` lists the agents that keep memory (default: as the condition says).
+    `setup` is stored with the record. `resume` continues the saved series `series_id`; matches
+    already finished are kept, an unfinished one is played again from its start.
+    `seed` fixes the critical hits: match k of the series has seed 1000 x seed + k, so no two matches
+    of a series share their luck and series with one seed can be compared match by match.
     """
     if condition not in CONDITIONS:
         raise ValueError(f"unknown condition {condition!r}")
@@ -174,12 +190,40 @@ def run_series(*, agents: dict[str, SeriesAgent], scenario: dict, condition: str
     order = [first] + [t for t in teams if t != first]
     memory_on = {team: spec["memory"][min(i, 1)] for i, team in enumerate(order)}
     team_of = {u["id"]: u["team"] for u in scenario["units"]}
+    if memory_units is None:
+        remembers = {uid for uid in agents if memory_on[team_of[uid]]}
+    else:
+        remembers = set(memory_units)
+        if remembers - set(agents):
+            raise ValueError(f"memory_units: unknown agents {sorted(remembers - set(agents))}")
+        memory_on = {t: any(team_of[u] == t for u in remembers) for t in teams}
+    talk = talk or Talk()
     sid = series_id or f"{condition}-{int(time.time())}"
     folder = Path(out_dir or SERIES_DIR) / sid
     store = MemoryStore(folder / "memory" if out_dir is not False else None, cap_chars)
     fresh_hash: dict[str, str] = {}
     matches = []
-    for k in range(n_matches):
+    if resume:
+        matches = json.loads((folder / "series.json").read_text(encoding="utf-8"))["matches"]
+        for uid in remembers if matches else ():
+            store.restore(uid, len(matches))
+        for m in matches:
+            fresh_hash.setdefault(m["start_key"], m["initial_hash"])
+
+    def save(complete: bool) -> dict:
+        record = {"series": sid, "condition": condition, "complete": complete, "setup": setup,
+                  "memory_on": memory_on, "memory_units": sorted(remembers), "talk": asdict(talk),
+                  "n_matches": n_matches, "change_after": change_after if spec["change"] else None,
+                  "teams": teams, "unit_team": team_of, "matches": matches}
+        record["summary"] = summarize(record) if matches else {}
+        if out_dir is not False:
+            folder.mkdir(parents=True, exist_ok=True)
+            (folder / "series.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
+        return record
+
+    if not matches:
+        save(complete=False)                 # a series stopped in its first match can be continued too
+    for k in range(len(matches), n_matches):
         changed = bool(spec["change"] and k >= change_after)
         sc = scenario_after if (changed and scenario_after) else scenario
         rs = ruleset_after if (changed and ruleset_after) else ruleset
@@ -192,25 +236,50 @@ def run_series(*, agents: dict[str, SeriesAgent], scenario: dict, condition: str
         pristine = json.dumps(sc, sort_keys=True)
         recorders, memories = {}, {}
         for uid, agent in active.items():
-            memories[uid] = store.read(uid) if memory_on[team_of[uid]] else ""
+            memories[uid] = store.read(uid) if uid in remembers else ""
             recorders[uid] = DigestRecorder(agent.begin_match(k, memories[uid]), uid)
+        before: dict = {}
+        if talk.before:
+            start = Sim(copy.deepcopy(sc), rs)
+            views = {uid: {"unit": uid, "static": start.static_for(uid), "obs": start.observe(uid)}
+                     for uid in active}
+            before = hold("before", talk, k, active, team_of, memories, views, workers)
+            for uid, agent in active.items():
+                if hasattr(agent, "brief"):
+                    agent.brief(before[team_of[uid]])
         tags = dict(labels or {})
         for uid, rec in recorders.items():
             tags.setdefault(uid, rec.label)
         sim, replay, errors = play_match(copy.deepcopy(sc), recorders, rs, tags,
                                          {"series": sid, "match": k + 1, "condition": condition,
-                                          "changed": changed}, delay_s)
+                                          "changed": changed, "discussion": before}, delay_s, workers, on_window,
+                                         seed=1000 * seed + k + 1)
         # reset check: every match on the same scenario+ruleset starts from the same state
         key = sc["id"] + ("|after" if (changed and ruleset_after) else "")
         fresh_hash.setdefault(key, replay["initial_hash"])
         reset_ok = replay["initial_hash"] == fresh_hash[key] and json.dumps(sc, sort_keys=True) == pristine
-        choices = {}
-        for uid, agent in active.items():
+        metrics = match_metrics(sim, replay, sc)
+        if on_match is not None:             # before the memory calls: the match is safe on disk
+            on_match(k, replay, metrics)
+        choices, digests = {}, {}
+        for uid in active:
             recorders[uid].close(sim.observe(uid))
-            digest = recorders[uid].digest(sim.result, k)
-            assert_digest_clean(digest)
-            new_memory = agent.end_match(k, memories[uid], digest)   # always called: equal compute
-            if memory_on[team_of[uid]]:
+            digests[uid] = recorders[uid].digest(sim.result, k)
+            assert_digest_clean(digests[uid])
+            if talk.before:
+                digests[uid]["team_discussion_before"] = before[team_of[uid]]
+        after = hold("after", talk, k, active, team_of, memories,
+                     {uid: {"unit": uid, "digest": digests[uid]} for uid in active}, workers)
+        if talk.after:
+            for uid in active:
+                digests[uid]["team_discussion_after"] = after[team_of[uid]]
+        # always called, even without memory: equal compute in every condition
+        with ThreadPoolExecutor(max_workers=max(1, workers)) as pool:
+            written = dict(zip(active, pool.map(
+                lambda uid: active[uid].end_match(k, memories[uid], digests[uid]), active)))
+        for uid, agent in active.items():
+            new_memory = written[uid]
+            if uid in remembers:
                 store.write(uid, new_memory, k)
             choices[uid] = getattr(agent, "choice", None)
         if save_replays and out_dir is not False:
@@ -220,18 +289,13 @@ def run_series(*, agents: dict[str, SeriesAgent], scenario: dict, condition: str
         matches.append({
             "match": k + 1, "scenario": sc["id"], "changed": changed, "result": sim.result,
             "u": {t: utility(sim.result, t) for t in teams}, "final_hash": replay["final_hash"],
-            "initial_hash": replay["initial_hash"], "reset_ok": reset_ok, "choices": choices,
-            "metrics": match_metrics(sim, replay, sc), "errors": errors,
+            "initial_hash": replay["initial_hash"], "start_key": key, "reset_ok": reset_ok, "choices": choices,
+            "metrics": metrics, "errors": errors,
             "memory_chars": {uid: len(store.read(uid)) for uid in active},
+            "discussion": {"before": before, "after": after},
         })
-    record = {"series": sid, "condition": condition, "memory_on": memory_on,
-              "n_matches": n_matches, "change_after": change_after if spec["change"] else None,
-              "teams": teams, "unit_team": team_of, "matches": matches}
-    record["summary"] = summarize(record)
-    if out_dir is not False:
-        folder.mkdir(parents=True, exist_ok=True)
-        (folder / "series.json").write_text(json.dumps(record, indent=1), encoding="utf-8")
-    return record
+        save(complete=k + 1 == n_matches)
+    return save(complete=True)
 
 
 def summarize(record: dict) -> dict:
@@ -249,6 +313,10 @@ def summarize(record: dict) -> dict:
         var_x = sum((x - mean_x) ** 2 for x in xs)
         slope = sum((x - mean_x) * (y - mean_u) for x, y in zip(xs, u)) / var_x if var_x else 0.0
         metrics = [m["metrics"][team] for m in matches]
+        foe = next((t for t in teams if t != team), team)
+        lead = [None if m["metrics"][team].get("structures_left") is None else
+                round(m["metrics"][team]["structures_left"] - m["metrics"][foe]["structures_left"], 4)
+                for m in matches]
         switches = after_loss = losses = 0
         for a, b in zip(matches, matches[1:]):
             mine_a = {k: v for k, v in a["choices"].items() if v is not None and k in b["choices"]}
@@ -269,6 +337,7 @@ def summarize(record: dict) -> dict:
         out[team] = {
             "mean_u": round(mean_u, 4),
             "u_by_match": u,
+            "structure_lead_by_match": lead,
             "first_half_u": round(sum(first) / max(1, len(first)), 4),
             "second_half_u": round(sum(second) / max(1, len(second)), 4),
             "improvement": round(sum(second) / max(1, len(second)) - sum(first) / max(1, len(first)), 4),

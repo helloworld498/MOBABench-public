@@ -63,6 +63,21 @@ export class MatchSetup {
   }
 }
 
+/** Gold and used-up components for completing `it` with the items in `held` (same rule as the engine). */
+function quote(byId, it, held) {
+  const left = [...held];
+  let cost = it.cost || 0;
+  let used = 0;
+  for (const part of it.recipe || []) {
+    const i = left.indexOf(part);
+    if (i < 0) continue;
+    left.splice(i, 1);
+    cost -= (byId[part] || {}).cost || 0;
+    used += 1;
+  }
+  return { cost, used, left: [...left, it.id] };
+}
+
 export class MatchPanel {
   /** deps: { composer } - Buy/Recall push orders into its queue; Ward arms its 'ward' tool. */
   constructor(host, deps) {
@@ -85,8 +100,14 @@ export class MatchPanel {
     const rules = (st.match && st.match.rules) || {};
     const slots = (st.match && st.match.max_item_slots) || 3;
     const queued = c.queue.map((q) => q.order);
-    const spent = queued.filter((o) => o.kind === 'buy').reduce((sum, o) => sum + ((st.items[o.item] || {}).cost || 0), 0);
-    const boughtN = queued.filter((o) => o.kind === 'buy').length;
+    // what the queued shop orders will leave: held items and gold spent (sales count when they happen)
+    let held = [...(you.items || [])];
+    let spent = 0;
+    for (const o of queued) {
+      if (o.kind === 'buy' && st.items[o.item]) { const q = quote(st.items, st.items[o.item], held); spent += q.cost; held = q.left; }
+      if (o.kind === 'sell' && held.includes(o.item)) held.splice(held.indexOf(o.item), 1);
+    }
+    const shop = (rules.mechanics || {}).shop;
     const gold = (you.gold || 0) - spent;
     const items = you.items || [];
     const style = teamStyle(st.teamIndex(you.team));
@@ -104,6 +125,13 @@ export class MatchPanel {
         const it = items[i] && (st.items[items[i]] || { name: items[i] });
         return el('span', { class: 'slot' + (it ? ' full' : ''), title: it ? `${it.name}: ${it.text || ''}` : 'empty slot' }, it ? it.name : '-');
       })));
+    if (you.max_mana !== undefined) host.append(el('div', { class: 'muted', text: `Mana ${you.mana} / ${you.max_mana}` }));
+    if (shop && items.length) {
+      const cds = you.item_cd || {};
+      host.append(el('div', { class: 'tools' },
+        ...Object.keys(cds).map((id) => el('button', { class: 'tool', disabled: !on || c.full() || cds[id] > 0, title: (st.items[id] || {}).text || '', onclick: () => c.push({ kind: 'use', item: id }) }, 'Use ' + ((st.items[id] || {}).name || id), cds[id] > 0 ? el('small', { text: fmtTime(cds[id]) }) : null)),
+        ...(you.in_base ? items.map((id) => el('button', { class: 'tool', disabled: !on || c.full() || !held.includes(id), title: 'Sell for ' + Math.floor((((st.items[id] || {}).cost || 0) * shop.sell_pct) / 100) + ' gold', onclick: () => c.push({ kind: 'sell', item: id }) }, 'Sell ' + ((st.items[id] || {}).name || id))) : [])));
+    }
     if (!you.alive) {
       host.append(el('div', { class: 'note' }, el('b', { text: 'Down. ' }),
         typeof you.respawn_in === 'number' ? `Respawning in base in ${fmtTime(you.respawn_in)}. Keep advancing.` : 'Waiting to respawn.'));
@@ -124,13 +152,15 @@ export class MatchPanel {
     const list = el('div', { class: 'shop' });
     for (const it of (st.match && st.match.items) || []) {
       let why = '';
+      const q = quote(st.items, it, held);
       if (!you.alive) why = 'down';
       else if (!you.in_base) why = 'not in base';
-      else if (items.length + boughtN >= slots) why = 'no free slot';
-      else if (gold < it.cost) why = `need ${it.cost - gold} more`;
-      list.append(el('button', { class: 'shop-item', disabled: !!why || !c.enabled || c.full(), title: `${it.name} (${it.cost} gold): ${it.text || ''}${why ? '\nCannot buy: ' + why : ''}`, onclick: () => c.push({ kind: 'buy', item: it.id }) },
+      else if (it.recipe && held.includes(it.id)) why = 'already held';
+      else if (held.length - q.used >= slots) why = 'no free slot';
+      else if (gold < q.cost) why = `need ${q.cost - gold} more`;
+      list.append(el('button', { class: 'shop-item', disabled: !!why || !c.enabled || c.full(), title: `${it.name} (${it.cost} gold): ${it.text || ''}${it.recipe ? '\nComponents: ' + it.recipe.join(', ') : ''}${why ? '\nCannot buy: ' + why : ''}`, onclick: () => c.push({ kind: 'buy', item: it.id }) },
         el('span', { class: 'shop-name', text: it.name }),
-        el('span', { class: 'shop-cost', text: it.cost + 'g' }),
+        el('span', { class: 'shop-cost', text: q.cost === it.cost ? it.cost + 'g' : `${q.cost}g of ${it.cost}g` }),
         el('span', { class: 'shop-text', text: it.text || '' }),
         why ? el('span', { class: 'shop-why', text: why }) : null));
     }

@@ -9,6 +9,7 @@ Rules implemented here:
 """
 from __future__ import annotations
 
+from . import hero_stats
 from .grid import in_range
 from .ruleset import effective_stats
 
@@ -44,6 +45,7 @@ def update(sim, state_tick: int, initial: bool = False) -> None:
     grid = sim.grid
     teams = sim.teams
     units = sim.units
+    stats = sim.match is not None and sim.match.mech.on.get("visible_stats")
     sources = {t: _sources(sim, t, state_tick) for t in teams}
     masks = {}
     for t in teams:
@@ -69,6 +71,10 @@ def update(sim, state_tick: int, initial: bool = False) -> None:
                 if u.m is not None and "level" in u.m:
                     mem[uid]["level"] = u.m["level"]
                     mem[uid]["items"] = list(u.m["items"])
+                    if "mana" in u.m:
+                        mem[uid]["mana"] = u.m["mana"] // 1000
+                    if stats:
+                        mem[uid]["stats"] = hero_stats.snapshot(sim, u, state_tick)
         before = sim.visible[t]
         if sim.match is not None:
             sim.match.sightings(sim, t, seen, before, sources[t], initial)

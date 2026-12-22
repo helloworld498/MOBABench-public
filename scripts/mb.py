@@ -21,6 +21,13 @@ COMMANDS = {
     "score": ("mobabench.eval.score", "recompute scores from saved run artifacts"),
     "shortcuts": ("mobabench.eval.shortcuts", "score simple dev-fit rules against the saved test outcomes"),
     "match": ("mobabench.match.cli", "run a scripted lane match (3v3 or 5v5)"),
+    "behaviors": ("mobabench.eval.behaviors", "find freezing, zoning, pushes etc. and farming skill in a match"),
+    "endings": ("mobabench.eval.endings", "why scripted matches end when they do, one suspected cause at a time"),
+    "defences": ("mobabench.eval.defences", "what each part of the layered defences does to scripted matches"),
+    "economy": ("mobabench.eval.economy", "income, items and match length with scripted players"),
+    "duels": ("mobabench.eval.duels", "what each item changes for each hero, in duels"),
+    "model-match": ("mobabench.agents.model_match", "language models play full lane matches (paid)"),
+    "message-probe": ("mobabench.agents.message_probe", "re-ask saved turns without teammate messages"),
     "series": ("mobabench.agents.series", "run a multi-match series with agent memory"),
     "probe": ("mobabench.agents.probe", "model probe: forecast cost, export inputs, or run"),
 }
@@ -30,7 +37,7 @@ def main() -> int:
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "help"):
         print(__doc__)
         for name, (_module, text) in COMMANDS.items():
-            print(f"  {name:10s} {text}")
+            print(f"  {name:12s} {text}")
         return 0
     name = sys.argv[1]
     if name not in COMMANDS:

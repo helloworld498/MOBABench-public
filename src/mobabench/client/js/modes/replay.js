@@ -8,6 +8,7 @@ import { renderInspector } from '../ui/inspector.js';
 import { EventLog, matchLogFilter } from '../ui/log.js';
 import { Transport } from '../ui/timeline.js';
 import { Roster } from '../ui/roster.js';
+import { Thoughts } from '../ui/thoughts.js';
 import { buildSlot, markersFor, changedOverlays, mergedEvents, resultText, valueText } from './replaydata.js';
 
 export class ReplayMode {
@@ -29,7 +30,7 @@ export class ReplayMode {
     this.list = el('div', { class: 'replay-list' });
     this.left = el('div', { class: 'mode-root' },
       el('div', { class: 'panel grow' },
-        el('div', { class: 'panel-title' }, 'Saved replays', el('button', { class: 'mini right', onclick: () => this.refreshLists() }, 'Refresh')),
+        el('div', { class: 'panel-title' }, this.listTitle(), el('button', { class: 'mini right', onclick: () => this.refreshLists() }, 'Refresh')),
         this.list));
 
     // stage
@@ -39,7 +40,7 @@ export class ReplayMode {
       const head = el('div', { class: 'board-head' });
       const frame = el('div', { class: 'board-frame' + (paired ? ' tagged' : '') }, head, host);
       const board = new Board(host);
-      board.placeholder = paired ? 'Pick a pair above.' : 'Pick a replay on the left.';
+      board.placeholder = paired ? 'Pick a pair above.' : this.placeholder();
       board.onClick = (pick) => { if (pick.button === 0) this.select(i, pick); };
       board.onCamera = () => this.renderCamera();
       frame.addEventListener('mousedown', () => this.setActive(i));
@@ -64,15 +65,21 @@ export class ReplayMode {
     this.explain = el('div', { class: 'explain' });
     const logHost = el('div');
     const rosterHost = el('div');
+    this.thoughts = new Thoughts();
     this.roster = new Roster(rosterHost, (id) => { this.selected = id; this.applyOverlays(); this.refreshInspector(); });
     this.right = el('div', { class: 'mode-root' },
       el('div', { class: 'panel insp-panel' }, this.inspTitle, rosterHost, this.inspector),
+      this.thoughts.panel,
       el('div', { class: 'panel explain-panel' }, el('div', { class: 'panel-title', text: 'Result and decisive events' }), this.explain),
       el('div', { class: 'panel grow log-panel' }, el('div', { class: 'panel-title', text: 'Events' }), logHost));
     this.log = new EventLog(logHost, { onPick: (tick) => this.transport.seekTick(tick) });
     this.renderBanner();
     this.renderControls();
   }
+
+  listTitle() { return 'Saved replays'; }
+
+  placeholder() { return 'Pick a replay on the left.'; }
 
   async enter(payload) {
     await this.refreshLists();
@@ -230,6 +237,7 @@ export class ReplayMode {
     const scene = this.sceneOf(this.active);
     this.inspTitle.textContent = 'Units and inspector' + (this.paired && slot ? ` - world ${slot.tag}` : '');
     this.roster.render(slot ? slot.st : null, scene, this.selected);
+    this.thoughts.render(slot ? slot.st : null, scene);
     if (!slot || !scene) { renderInspector(this.inspector, null, {}); return; }
     let sel = null;
     const id = this.selected;
@@ -270,7 +278,7 @@ export class ReplayMode {
       f.head.append(...[
         this.paired ? el('span', { class: 'world-tag tag-' + s.tag.toLowerCase(), text: s.tag }) : null,
         el('span', { class: 'head-id', text: s.label }),
-        el('span', { class: 'head-result', style: { color: winner ? style.color : '' }, text: resultText(s.result) }),
+        el('span', { class: 'head-result', style: { color: winner ? style.color : '' }, text: resultText(s.result, s.status) }),
         s.result && s.result.tick !== undefined ? el('span', { class: 'muted', text: 'at ' + fmtTime(s.result.tick) }) : null,
       ].filter(Boolean));
     });
@@ -317,8 +325,8 @@ export class ReplayMode {
       const winner = s.result && s.result.winner;
       this.explain.append(el('div', { class: 'ex-head' },
         this.paired ? el('span', { class: 'world-tag tag-' + s.tag.toLowerCase(), text: s.tag }) : null,
-        el('b', { style: { color: winner ? teamStyle(s.st.teamIndex(winner)).color : '' }, text: resultText(s.result) })));
-      if (!s.explanation.length) this.explain.append(el('div', { class: 'muted', text: 'No explanation lines from the server.' }));
+        el('b', { style: { color: winner ? teamStyle(s.st.teamIndex(winner)).color : '' }, text: resultText(s.result, s.status) })));
+      if (!s.explanation.length) this.explain.append(el('div', { class: 'muted', text: s.status ? 'Nothing decisive so far.' : 'No explanation lines from the server.' }));
       for (const line of s.explanation) {
         const has = line.tick !== null;
         this.explain.append(el(has ? 'button' : 'div', { class: 'ex-line', onclick: has ? () => this.transport.seekTick(line.tick) : null },
@@ -423,9 +431,9 @@ export class ReplayMode {
 }
 
 /** "west: pusher · east: skirmisher" from per-hero controller labels such as "bot:pusher". */
-function laneControllers(ctl) {
+export function laneControllers(ctl) {
   const teams = {};
-  for (const [id, v] of Object.entries(ctl)) {
+  for (const [id, v] of Object.entries(ctl).sort((a, b) => (a[0] < b[0] ? 1 : -1))) { // west first
     const team = id[0] === 'w' ? 'west' : id[0] === 'e' ? 'east' : id;
     const name = String(v || '').replace(/^bot:/, '');
     (teams[team] = teams[team] || new Set()).add(name);

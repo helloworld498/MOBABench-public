@@ -1,0 +1,22 @@
+{
+ "version": "m3",
+ "extends": "m2",
+ "hero_parts": "heroes.m3.json",
+ "shop_items": "items.m3.json",
+ "economy": {"start_gold": 200, "passive_gold": 1, "passive_interval_ticks": 7, "minion_gold": 14, "minion_xp": 14,
+             "hero_gold": 150, "hero_assist_gold": 60, "hero_xp_base": 60, "hero_xp_per_level": 20,
+             "tower_gold": 100, "tower_xp": 60, "camp_gold": 45, "camp_xp": 50, "boss_gold": 60, "boss_xp": 80, "share_radius": 8, "assist_window_ticks": 100},
+ "mechanics": {
+  "structure_resistance": {"radius": 6, "damage_taken_pct": 20},
+  "tower_ramp": {"pct_per_hit": 50, "max_bonus_pct": 200, "reset_ticks": 30},
+  "free_approach": true,
+  "farming": {"mode": "precision"},
+  "resistances": true,
+  "mana": {"max_pct_per_level": 6, "regen_pct_per_level": 3, "base_restore_pct": 10},
+  "shop": {"max_slots": 6, "sell_pct": 70, "crit_luck": "independent"},
+  "minion_growth": {"interval_ticks": 600, "max_steps": 10, "damage_pct": 5, "gold": 1,
+                    "hp": {"minion_melee": 25, "minion_ranged": 15, "minion_siege": 40}},
+  "siege_minions": {"kit": "minion_siege", "first_tick": 1200, "every_waves": 4,
+                    "structure_damage_pct": 200, "gold": 40}
+ }
+}

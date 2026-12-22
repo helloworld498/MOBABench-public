@@ -1,0 +1,10 @@
+{
+ "version": "m2",
+ "extends": "m1",
+ "mechanics": {
+  "structure_resistance": {"radius": 6, "damage_taken_pct": 20},
+  "tower_ramp": {"pct_per_hit": 50, "max_bonus_pct": 200, "reset_ticks": 30},
+  "free_approach": true,
+  "farming": {"mode": "precision"}
+ }
+}

@@ -231,6 +231,7 @@ export function createMockApi() {
       };
     },
 
+    async liveList() { return []; },
     async pairs() {
       await pause(10);
       ensureCanned();

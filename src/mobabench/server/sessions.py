@@ -29,19 +29,17 @@ class RecordedController:
     """Replays the actions a unit issued in a saved replay, window by window,
     while keeping a live fallback controller in step so it can take over."""
 
-    def __init__(self, actions: list[dict | None], fallback):
+    def __init__(self, actions: dict[int, dict | None], fallback):
         self.actions = actions
         self.fallback = fallback
-        self.index = 0
 
     def reset(self, static, unit_id):
         self.fallback.reset(static, unit_id)
 
     def act(self, obs):
         live = self.fallback.act(obs)
-        i, self.index = self.index, self.index + 1
-        if i < len(self.actions):
-            return self.actions[i] or {"orders": []}
+        if obs["tick"] in self.actions:          # by tick: a dead unit is not asked
+            return self.actions[obs["tick"]] or {"orders": []}
         return live
 
 
@@ -67,13 +65,13 @@ def make_policy(name: str | None):
 class Session:
     def __init__(self, sid: str, scenario: dict, seat: str | None, controllers: dict,
                  labels: dict, extra: dict | None = None, ruleset: dict | None = None,
-                 save_name: str | None = None):
+                 save_name: str | None = None, seed: int = 0):
         from mobabench.sim import Sim
         self.sid = sid
         self.scenario = scenario
         self.seat = seat
         self.team = seat_team(scenario, seat)
-        self.sim = Sim(scenario, ruleset)
+        self.sim = Sim(scenario, ruleset, seed)
         self.save_name = save_name
         self.controllers = controllers
         self.labels = labels
@@ -227,10 +225,12 @@ class SessionManager:
         who = "human" if seat else "bots"
         name = f"match-{map_name}-{styles['west']}-vs-{styles['east']}__{who}"
         return self._add(Session(sid, scenario, seat, controllers, labels,
-                                 {"session": sid, "map": map_name, **styles}, ruleset, name))
+                                 {"session": sid, "map": map_name, **styles}, ruleset, name,
+                                 seed=uuid.uuid4().int % 10 ** 6))
 
     def fork(self, replay: dict, replay_id: str, tick: int, seat: str) -> Session:
         """Rebuild the saved encounter up to a decision boundary, then hand `seat` to a human."""
+        from mobabench.match.baselines import make_player, player_names
         hdr = replay["header"]
         scenario = hdr["scenario"]
         interval = scenario.get("decision_interval_ticks", 10)
@@ -240,6 +240,8 @@ class SessionManager:
         controllers, labels = {}, {}
         seat_actions = []
         for u in scenario["units"]:
+            if u.get("kind", "hero") != "hero":
+                continue
             uid = u["id"]
             recorded = [(w.get("issued") or {}).get(uid) for w in windows]
             if uid == seat:
@@ -247,11 +249,15 @@ class SessionManager:
                 labels[uid] = "human"
                 continue
             name = old_labels.get(uid, "hold")
-            controllers[uid] = RecordedController(recorded, make_policy(name))
+            controllers[uid] = RecordedController(
+                dict(zip((w["tick"] for w in windows), recorded)),
+                make_player(name.rpartition(":")[2]) if name.rpartition(":")[2] in player_names()
+                else make_policy(name))
             labels[uid] = name
         sid = uuid.uuid4().hex[:12]
         extra = {"session": sid, "forked_from": replay_id, "fork_tick": n_windows * interval}
-        session = Session(sid, scenario, seat, controllers, labels, extra)
+        session = Session(sid, scenario, seat, controllers, labels, extra, hdr.get("ruleset"),
+                          seed=hdr.get("seed", 0))
         for action in seat_actions:
             if session.sim.done:
                 break

@@ -89,14 +89,16 @@ export function drawMatchGround(g, st, scene, tick) {
     const next = live && typeof live.next_spawn_tick === 'number' ? live.next_spawn_tick : null;
     if (site.boss || next !== null) {
       const left = next !== null ? Math.max(0, next - tick) : null;
-      const label = site.boss ? (left !== null ? `warden ${Math.ceil(left / 10)}s` : 'warden') : `${Math.ceil(left / 10)}s`;
+      const name = site.type === 'nest' ? 'nest' : site.type ? ((live && live.convergence_variant ? live.convergence_variant + ' ' : '') + site.type) : 'warden';
+      if (site.type && left === null) continue;      // nothing is due here: two objectives share one place
+      const label = site.boss ? (left !== null ? `${name} ${Math.ceil(left / 10)}s` : name) : `${Math.ceil(left / 10)}s`;
       text(ctx, label, x, y + r + 7, 9, site.boss ? WARDEN : THEME.dim, 'center', 600);
     }
   }
   ctx.restore();
 }
 
-/** Towers and cores. `scene.structures` gives alive/vulnerable; the unit of the same id gives hp. */
+/** Towers, inhibitors and cores. `scene.structures` gives alive/vulnerable; the unit of the same id gives hp. */
 export function drawMatchStructures(g, st, scene, opts = {}) {
   const { ctx, cs } = g;
   for (const s of scene.structures) {
@@ -106,7 +108,8 @@ export function drawMatchStructures(g, st, scene, opts = {}) {
     const x = g.px(s.pos[0]);
     const y = g.py(s.pos[1]);
     const core = s.type === 'core';
-    const half = Math.max(core ? 9 : 6.5, cs * (core ? 0.75 : 0.48));
+    const inhibitor = s.type === 'inhibitor';
+    const half = Math.max(core ? 9 : 6.5, cs * (core ? 0.75 : inhibitor ? 0.62 : 0.48));
     const alive = s.alive !== false && !(u && u.alive === false);
     ctx.save();
     if (!alive) {
@@ -118,6 +121,7 @@ export function drawMatchStructures(g, st, scene, opts = {}) {
       ctx.stroke();
       ctx.fillStyle = 'rgba(80,88,98,0.8)';
       for (const [dx, dy] of [[-0.5, 0.2], [0.3, -0.4], [0.45, 0.45], [-0.2, -0.55]]) ctx.fillRect(x + dx * half - 1.5, y + dy * half - 1.5, 3, 3);
+      if (typeof s.respawn_in === 'number') { ctx.globalAlpha = 1; text(ctx, Math.ceil(s.respawn_in / 10) + 's', x, y + half + 7, 9, style.color, 'center', 700); }
       ctx.restore();
       continue;
     }
@@ -130,11 +134,14 @@ export function drawMatchStructures(g, st, scene, opts = {}) {
         ctx.setLineDash([3, 4]); ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${style.rgb},0.7)`; ctx.stroke(); ctx.setLineDash([]);
       }
     }
-    // body: dark plinth with a team rim; cores are hexagons, towers squares with a turret
+    // body: dark plinth with a team rim; cores are hexagons, inhibitors diamonds, towers squares with a turret
     ctx.beginPath();
     if (core) {
       for (let i = 0; i < 6; i++) { const a = Math.PI / 6 + (i * TAU) / 6; ctx[i ? 'lineTo' : 'moveTo'](x + Math.cos(a) * half * 1.1, y + Math.sin(a) * half * 1.1); }
       ctx.closePath();
+    } else if (inhibitor) {
+      const d = half * 1.3;
+      ctx.moveTo(x, y - d); ctx.lineTo(x + d, y); ctx.lineTo(x, y + d); ctx.lineTo(x - d, y); ctx.closePath();
     } else ctx.rect(x - half, y - half, half * 2, half * 2);
     ctx.fillStyle = '#0a0d11';
     ctx.fill();
@@ -167,11 +174,12 @@ export function drawMatchStructures(g, st, scene, opts = {}) {
   }
 }
 
-/** Minions: small team marks, ranged ones as diamonds. Never larger than a third of a hero. */
+/** Minions: small team marks, ranged ones as diamonds; a super minion is larger with a white rim. */
 export function drawMinion(g, st, u, x, y, alpha, selected) {
   const { ctx, cs } = g;
   const style = teamStyle(st.teamIndex(u.team));
-  const r = Math.max(2, Math.min(5, cs * 0.2));
+  const big = u.kit === 'minion_super';
+  const r = Math.max(2, Math.min(5, cs * 0.2)) * (big ? 1.7 : 1);
   const kit = st.kits[u.kit] || {};
   const basic = (kit.abilities || []).find((a) => a.basic);
   const ranged = basic && basic.range > 2;
@@ -185,6 +193,7 @@ export function drawMinion(g, st, u, x, y, alpha, selected) {
   ctx.strokeStyle = style.solid ? 'rgba(5,7,10,0.9)' : style.color;
   ctx.stroke();
   const frac = (u.hp || 0) / Math.max(1, u.max_hp || 1);
+  if (big) { ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(x, y, r + 1.5, 0, TAU); ctx.stroke(); }
   if (u.alive !== false && frac < 0.99 && cs >= 12) hpBar(ctx, x, y - r - 4, Math.max(8, r * 2.6), 2, frac);
   if (selected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.25; ctx.beginPath(); ctx.arc(x, y, r + 4, 0, TAU); ctx.stroke(); }
   ctx.restore();
@@ -212,7 +221,7 @@ export function drawNeutral(g, st, u, x, y, alpha, selected) {
   ctx.strokeStyle = color;
   ctx.stroke();
   if (u.alive !== false) hpBar(ctx, x, y - r - 5, Math.max(boss ? 22 : 12, r * 2.2), boss ? 3 : 2, (u.hp || 0) / Math.max(1, u.max_hp || 1), boss ? WARDEN : null);
-  if (boss && cs >= 9) text(ctx, 'WARDEN', x, y + r + 7, 9, WARDEN, 'center', 700);
+  if (boss && cs >= 9) text(ctx, ((st.kits[u.kit] || {}).name || 'Warden').toUpperCase(), x, y + r + 7, 9, WARDEN, 'center', 700);
   if (selected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.25; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, r + 5, 0, TAU); ctx.stroke(); }
   ctx.restore();
 }

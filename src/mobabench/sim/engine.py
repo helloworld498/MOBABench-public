@@ -13,7 +13,7 @@ from .abilities import expire, run_abilities
 from .movement import run_movement
 from .objectives import check_terminal, update_objectives
 from .orders import check_order, deliver, parse_action, sanitize
-from .ruleset import ENGINE_VERSION, compile_kits, effective_stats, normalize_ruleset
+from .ruleset import compile_kits, effective_stats, normalize_ruleset
 from .rules_text import build_rules_text
 from .state import build_state, state_hash
 
@@ -45,6 +45,7 @@ class Sim:
         self._ev_win_start = 0
         self._static: dict = {}
         self._rules_text = None
+        self.moment = None           # while observations of one frozen state are built: parts they share
         build_state(self)
         self.feedback = {uid: [] for uid in self.hero_ids}
         perception.update(self, 0, initial=True)
@@ -54,6 +55,10 @@ class Sim:
     def unit_ids(self, team: str | None = None) -> list:
         """Controllable units (heroes), optionally of one team."""
         return [uid for uid in self.hero_ids if team is None or self.units[uid].team == team]
+
+    def can_send(self, unit_id: str) -> bool:
+        """May this hero's messages be delivered to its team?"""
+        return self.senders is None or unit_id in self.senders[self.units[unit_id].team]
 
     def state_hash(self) -> str:
         return state_hash(self)
@@ -70,6 +75,14 @@ class Sim:
 
     def observe(self, unit_id: str) -> dict:
         return observe.build_observation(self, unit_id)
+
+    def observe_all(self, unit_ids) -> dict:
+        """Observations of several units at this moment; the same as separate calls, but faster."""
+        self.moment = {}
+        try:
+            return {uid: observe.build_observation(self, uid) for uid in unit_ids}
+        finally:
+            self.moment = None
 
     def spectator_frame(self) -> dict:
         return observe.build_frame(self, None)
@@ -158,6 +171,9 @@ class Sim:
             return [{"tick": tick, "status": "rejected", "reason": "unit_dead"}]
         action, _ = sanitize(action)
         entries, message, notes = parse_action(self, unit, action)
+        if message is not None and not self.can_send(unit_id):
+            message = None
+            notes.append("message_not_sent")
         self._submitted[unit_id] = {"raw": action, "entries": entries, "message": message}
         out = []
         for e in entries:
@@ -290,7 +306,7 @@ class Sim:
             labels.update(controllers)
         header = {
             "format": REPLAY_FORMAT,
-            "engine_version": ENGINE_VERSION,
+            "engine_version": self.ruleset["engine_version"],
             "ruleset_hash": self.ruleset["hash"],
             "ruleset": {"rules": copy.deepcopy(self.rules), "kits": copy.deepcopy(self.kits_raw)},
             "scenario": copy.deepcopy(self.scenario),

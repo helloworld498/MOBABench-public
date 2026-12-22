@@ -52,34 +52,55 @@ def verify_replay(replay: dict) -> dict:
     }
 
 
-def frames_from_replay(replay: dict, view: str = "spectator", every: int = 1) -> list:
-    """One frame for the initial state and one after every tick, for `view`.
+class FrameFeed:
+    """Frames of a match rebuilt window by window from its recorded orders.
 
-    `view` is "spectator" or a team name. Frame `tick` is the time of the state
-    shown; its `events` are those of the tick that produced it (labelled tick-1).
-    With `every` > 1 only every n-th tick (and the last) yields a frame, and that
-    frame's `events` cover all ticks since the previous frame (long matches).
+    One frame for the initial state and one after every tick, for each of `views` ("spectator"
+    or a team name). Frame `tick` is the time of the state shown; its `events` are those of the
+    tick that produced it (labelled tick-1). With `every` > 1 only every n-th tick (and the last)
+    yields a frame, and that frame's `events` cover all ticks since the previous frame.
+    `thoughts` holds what each hero last wrote (message and private notes) where the record has it;
+    a team's view has only its own.
     """
-    sim = _sim_from(replay)
-    if view != "spectator" and view not in sim.teams:
-        raise ValueError("unknown view %r" % view)
-    team = None if view == "spectator" else view
 
-    def grab(s):
-        if every > 1 and s.tick % every and not s.done:
-            return
-        if every > 1:
-            s._ev_tick_start = mark[0]
-            mark[0] = len(s.events)
-        frames.append(s.spectator_frame() if team is None else s.team_frame(team))
+    def __init__(self, header: dict, views=("spectator",), every: int = 1):
+        self.sim = Sim(header["scenario"], header["ruleset"], header.get("seed", 0))
+        for view in views:
+            if view != "spectator" and view not in self.sim.teams:
+                raise ValueError("unknown view %r" % view)
+        self.every, self._mark, self._thoughts = every, 0, {}
+        self.frames: dict[str, list] = {view: [] for view in views}
+        self._grab(self.sim)
 
-    mark = [0]
+    def add(self, window: dict) -> None:
+        for uid, action in (window.get("issued") or {}).items():
+            said = {k: action[k] for k in ("message", "notes")
+                    if isinstance(action, dict) and isinstance(action.get(k), str) and action[k]}
+            if said:
+                self._thoughts = {**self._thoughts, uid: {"tick": window["tick"], **said}}
+        self.sim.load_window(window)
+        self.sim.advance_window(on_tick=self._grab)
 
-    frames: list = []
-    grab(sim)
+    def _grab(self, sim) -> None:
+        if self.every > 1:
+            if sim.tick % self.every and not sim.done:
+                return
+            sim._ev_tick_start = self._mark
+            self._mark = len(sim.events)
+        for view, frames in self.frames.items():
+            frame = sim.spectator_frame() if view == "spectator" else sim.team_frame(view)
+            seen = {uid: t for uid, t in self._thoughts.items()
+                    if view in ("spectator", sim.units[uid].team)}
+            if seen:
+                frame["thoughts"] = seen
+            frames.append(frame)
+
+
+def frames_from_replay(replay: dict, view: str = "spectator", every: int = 1) -> list:
+    """All frames of a finished replay for one view (see FrameFeed)."""
+    feed = FrameFeed(replay["header"], (view,), every)
     for rec in replay["windows"]:
-        if sim.done:
+        if feed.sim.done:
             break
-        sim.load_window(rec)
-        sim.advance_window(on_tick=grab)
-    return frames
+        feed.add(rec)
+    return feed.frames[view]

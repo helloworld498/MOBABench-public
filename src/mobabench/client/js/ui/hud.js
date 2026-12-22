@@ -22,7 +22,7 @@ export class Hud {
 
   /** Lane-match strip: per team kills / towers / wardens / gold, the wave clock and warden buffs. */
   setMatch(m, st, tick) {
-    const key = m ? JSON.stringify([m.score, m.gold, m.wave, m.next_wave_tick, m.buffs, Math.floor((tick || 0) / 10)]) : '';
+    const key = m ? JSON.stringify([m.score, m.captured, m.gold, m.wave, m.next_wave_tick, m.buffs, Math.floor((tick || 0) / 10)]) : '';
     if (key === this.matchKey) return;
     this.matchKey = key;
     clear(this.matchBox);
@@ -37,7 +37,11 @@ export class Hud {
         el('span', { class: 'hud-team-name', style: { color: style.color }, text: team }),
         el('span', { title: 'Hero kills' }, el('small', { text: 'K' }), el('b', { text: sc.kills ?? 0 })),
         el('span', { title: 'Enemy towers destroyed' }, el('small', { text: 'T' }), el('b', { text: sc.towers ?? 0 })),
+        sc.inhibitors !== undefined ? el('span', { title: 'Enemy inhibitors destroyed' }, el('small', { text: 'I' }), el('b', { text: sc.inhibitors })) : null,
         el('span', { title: 'Wardens taken' }, el('small', { text: 'W' }), el('b', { text: sc.wardens ?? 0 })),
+        m.captured && m.captured.convergence[team].length ? el('span', { title: 'Convergences: ' + (m.captured.convergence[team].join(', ') || 'none') + (m.captured.ascension === team ? ' (Ascension)' : '') }, el('small', { text: 'C' }), el('b', { text: m.captured.convergence[team].length + (m.captured.ascension === team ? '*' : '') })) : null,
+        m.captured && m.captured.nests[team] ? el('span', { title: 'Brood creatures taken' }, el('small', { text: 'N' }), el('b', { text: m.captured.nests[team] })) : null,
+        sc.sovereigns ? el('span', { title: 'Sovereigns taken' }, el('small', { text: 'S' }), el('b', { text: sc.sovereigns })) : null,
         gold !== null ? el('span', { class: 'hud-gold', title: 'Unspent team gold' }, el('b', { text: gold }), el('small', { text: 'g' })) : null,
         buff ? el('span', { class: 'hud-buff', title: 'Warden buff: bonus damage' }, 'buff ' + Math.ceil(buff / 10) + 's') : null));
     }

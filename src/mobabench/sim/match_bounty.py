@@ -8,7 +8,8 @@ from __future__ import annotations
 
 from .grid import in_range
 from .orders import public_order, set_hold
-from .ruleset import effective_stats
+from .ruleset import STRUCTURES, effective_stats
+from .towers import respawn_ticks
 
 
 class BountyMixin:
@@ -18,7 +19,7 @@ class BountyMixin:
                                 "reason": "interrupted"})
         set_hold(h)
 
-    def on_damage(self, sim, v, src_id, dealt) -> None:
+    def on_damage(self, sim, v, src_id, dealt, direct=True) -> None:
         o = v.order
         if o is not None and o["kind"] == "recall" and v.alive:
             self._stop_recall(sim, v, "damage")
@@ -29,8 +30,12 @@ class BountyMixin:
             return
         if v.kind == "hero":
             if src.kind == "hero":
-                src.m["hit_hero"] = sim.tick
                 v.m["hurt_by"][src_id] = sim.tick
+                if not direct:          # a burn makes nobody an aggressor
+                    return
+                src.m["hit_hero"] = sim.tick
+                if self.mech.aggression is not None and src.team != v.team:
+                    self.calls.append((src_id, v.id))
         elif v.kind == "neutral":
             tally = v.m["tally"]
             if tally[0] != sim.tick:
@@ -51,9 +56,12 @@ class BountyMixin:
         kit = sim.kits[h.kit]
         while m["level"] < len(need) and m["xp"] >= need[m["level"]]:
             before = effective_stats(h, kit, sim.tick)["max_hp"]
+            mana = self.combat.max_mana(sim, h) if "mana" in m else 0
             m["level"] += 1
             if h.alive:
                 h.hp += effective_stats(h, kit, sim.tick)["max_hp"] - before
+            if "mana" in m:
+                m["mana"] += 1000 * (self.combat.max_mana(sim, h) - mana)
             sim.emit("level_up", sim.seers(h), unit=h.id, level=m["level"])
 
     def _share(self, sim, team, pos, gold, xp, source, extra=None) -> None:
@@ -65,6 +73,19 @@ class BountyMixin:
                 and (in_range(sim.units[i].pos, pos, r2) or sim.units[i] is extra)]
         for h in near:
             self.reward(sim, h, gold // len(near), xp // len(near), source)
+
+    def _share_minion(self, sim, team, v, killer) -> None:
+        """xp within the share radius; gold by the farming mode (see mechanics.py)."""
+        eco = self.cfg["economy"]
+        heroes = [sim.units[i] for i in sim.hero_ids if sim.units[i].team == team]
+        there = [h for h in heroes if h.alive or h.id in self.dying]
+        near = [h for h in there if in_range(h.pos, v.pos, eco["share_radius"] * 2)]
+        paid = self.mech.paid(sim, v, near, there, killer)
+        gold = v.m.get("bounty", eco["minion_gold"])
+        for h in heroes:
+            if h in near or h in paid:
+                self.reward(sim, h, gold // len(paid) if h in paid else 0,
+                            eco["minion_xp"] // len(near) if h in near else 0, "minion")
 
     def on_deaths(self, sim, fallen) -> None:
         """All deaths of one tick. Units that died on this same tick still count as
@@ -84,6 +105,10 @@ class BountyMixin:
         kind = v.kind
         if kind == "neutral":
             site = self.sites[v.m["site"]]
+            if "type" in site:
+                self.corpses.append([tick + cfg["corpse_ticks"], v.id])
+                self.neutrals.taken(sim, self, v, k)
+                return
             site["unit"] = None
             self.corpses.append([tick + cfg["corpse_ticks"], v.id])
             # Credit goes to the team that dealt more damage on the killing tick; an
@@ -119,12 +144,15 @@ class BountyMixin:
         if kind == "minion":
             self.corpses.append([tick + cfg["corpse_ticks"], v.id])
             self.stats[other]["minions"] += 1
-            self._share(sim, other, v.pos, eco["minion_gold"], eco["minion_xp"], "minion")
+            if self.mech.farming is None:
+                self._share(sim, other, v.pos, eco["minion_gold"], eco["minion_xp"], "minion")
+            else:
+                self._share_minion(sim, other, v, k)
             return
         for known in sim.known_dead.values():
             known.add(v.id)
         rest = [t for t in sim.teams if t not in seers]
-        if kind in ("tower", "core"):
+        if kind in STRUCTURES:
             self.corpses.append([tick + cfg["corpse_ticks"], v.id])
             sim.emit("structure_destroyed", sim.teams, unit=v.id, team=v.team, kind=kind)
             if kind == "tower":
@@ -133,16 +161,18 @@ class BountyMixin:
                     if units[uid].team == other:
                         self.reward(sim, units[uid], eco["tower_gold"], 0, "tower")
                 self._share(sim, other, v.pos, 0, eco["tower_xp"], "tower")
+            elif kind == "inhibitor":
+                self.defences.fallen(self, v, tick)
             return
         # hero: public announcement (without the killer for teams that did not see it)
         if rest:
             sim.emit("death", rest, spec=False, unit=v.id)
         m = v.m
         m["deaths"] += 1
+        if "boons" in m:
+            m["boons"] = {}
         self.stats[v.team]["deaths"] += 1
-        r = cfg["respawn"]
-        minute = 60 * sim.rules["ticks_per_second"]
-        m["respawn"] = tick + r["base_ticks"] + r["per_minute_ticks"] * (tick // minute)
+        m["respawn"] = tick + respawn_ticks(cfg["respawn"], self.dying[v.id], tick, sim.rules["ticks_per_second"])
         recent = [units[a] for a, t0 in sorted(m["hurt_by"].items())
                   if t0 >= tick - eco["assist_window_ticks"] and units[a].team == other]
         m["hurt_by"] = {}

@@ -11,6 +11,7 @@ export class Transport {
     this.tickOf = (i) => i;
     this.pos = 0;
     this.playing = false;
+    this.following = false; // staying with the newest frame of a match that is being played
     this.speed = 1;
     this.ticksPerFrame = 1; // lane-match replays are served every 5 or 10 ticks
     this.markers = [];
@@ -48,6 +49,17 @@ export class Transport {
     this.renderMarkers();
     this.refresh();
   }
+
+  /** More frames arrived at the end; the position stays. */
+  extend(n) {
+    this.n = Math.max(this.n, n);
+    this.range.max = this.n - 1;
+    this.renderMarkers();
+    this.refresh();
+  }
+
+  /** Play towards the newest frame, faster the further behind, and wait there for more. */
+  follow() { this.following = true; this.play(); }
 
   /** markers: [{id, label, tick, cls, title}] - entries with a null tick are shown disabled. */
   setMarkers(markers) { this.markers = markers || []; this.renderMarkers(); }
@@ -110,13 +122,14 @@ export class Transport {
   pause() {
     if (!this.playing) return;
     this.playing = false;
+    this.following = false;
     this.btnPlay.textContent = 'Play';
     this.seek(Math.round(this.pos));
   }
 
   play() {
-    if (this.playing || this.n < 2) return;
-    if (this.pos >= this.n - 1) this.pos = 0;
+    if (this.playing || (this.n < 2 && !this.following)) return;
+    if (this.pos >= this.n - 1 && !this.following) this.pos = 0;
     this.playing = true;
     this.btnPlay.textContent = 'Pause';
     this.last = performance.now();
@@ -124,10 +137,11 @@ export class Transport {
       if (!this.playing) return;
       const dt = Math.min(0.5, (now - this.last) / 1000); // a throttled tab still plays in real time
       this.last = now;
-      this.pos = Math.min(this.n - 1, this.pos + (dt * 10 * this.speed) / this.ticksPerFrame);
-      this.refresh();
-      this.onChange(this.pos);
-      if (this.pos >= this.n - 1) { this.pause(); return; }
+      const before = this.pos;
+      const speed = this.following ? Math.max(1, ((this.n - 1 - before) * this.ticksPerFrame) / 10) : this.speed;
+      this.pos = Math.min(this.n - 1, before + (dt * 10 * speed) / this.ticksPerFrame);
+      if (this.pos !== before) { this.refresh(); this.onChange(this.pos); }
+      if (this.pos >= this.n - 1 && !this.following) { this.pause(); return; }
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);

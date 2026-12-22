@@ -4,7 +4,7 @@
 > are the design as written before any scenario was screened; they describe
 > intentions, not achievements. The change log records what was done differently,
 > the result, and an adversarial review that made the result worse. No language
-> model has been evaluated.
+> model has been evaluated on it.
 
 ## 1. Units and vocabulary
 

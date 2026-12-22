@@ -11,7 +11,8 @@ from .grid import in_range
 
 KINDS = ("move", "attack", "cast", "hold")
 MATCH_KINDS = ("buy", "recall", "ward")     # legal only in match mode
-INSTANT = ("buy", "ward")                    # applied on delivery, standing order kept
+SHOP_KINDS = ("sell", "use")                 # legal only with `mechanics.shop`
+INSTANT = ("buy", "ward") + SHOP_KINDS       # applied on delivery, standing order kept
 
 
 def sanitize(action):
@@ -37,6 +38,11 @@ def normalize_order(sim, unit, raw):
     kind = raw.get("kind")
     if kind in MATCH_KINDS and sim.match is not None:
         return sim.match.normalize(sim, unit, raw)
+    if kind in SHOP_KINDS and sim.match is not None and sim.match.shop:
+        return sim.match.normalize(sim, unit, raw)
+    if kind == "attack_once" and sim.match is not None and sim.match.mech.farming is not None:
+        order, reason = normalize_order(sim, unit, {**raw, "kind": "attack"})
+        return (None if order is None else {**order, "kind": kind}), reason
     if kind not in KINDS:
         return None, "bad_syntax"
     kit = sim.kits[unit.kit]
@@ -146,7 +152,7 @@ def check_order(sim, unit, order):
     tick = sim.tick
     if kind == "hold":
         return None
-    if kind in MATCH_KINDS:
+    if kind in MATCH_KINDS or kind in SHOP_KINDS:
         return sim.match.check(sim, unit, order)
     if kind == "move":
         prev = unit.pos
@@ -157,11 +163,16 @@ def check_order(sim, unit, order):
             prev = cell
         return None
     kit = sim.kits[unit.kit]
-    if kind == "attack":
+    if kind in ("attack", "attack_once"):
         return _check_enemy(sim, unit, sim.units[order["target"]])
     ab = kit["abilities"][order["ability"]]
+    if locked(unit, ab):
+        return "level_too_low"
     if unit.ready[ab["id"]] > tick:
         return "on_cooldown"
+    if sim.match is not None and sim.match.combat is not None \
+            and not sim.match.combat.affordable(unit, ab):
+        return "not_enough_mana"
     mode = ab["target"]
     if mode == "self":
         return None
@@ -176,6 +187,11 @@ def check_order(sim, unit, order):
     if mode == "enemy":
         return _check_enemy(sim, unit, tgt)
     return None if tgt.alive else "target_dead"
+
+
+def locked(unit, ab) -> bool:
+    """Does the ability need a higher level than the hero has?"""
+    return ab["min_level"] > (unit.m or {}).get("level", 1)
 
 
 def _check_enemy(sim, unit, tgt):
@@ -193,12 +209,14 @@ def internal_order(sim, unit, order):
     if kind == "hold":
         return None
     if kind == "recall":
-        return {"kind": "recall", "done": sim.tick + sim.match.cfg["recall"]["channel_ticks"]}
+        ticks, neutrals = sim.match.cfg["recall"]["channel_ticks"], sim.match.neutrals
+        return {"kind": "recall", "done": sim.tick + (ticks if neutrals is None
+                                                      else neutrals.recall_ticks(sim, unit, ticks))}
     if kind == "move":
         return {"kind": "move", "path": [(c[0], c[1]) for c in order["path"]], "wp": 0}
     kit = sim.kits[unit.kit]
-    if kind == "attack":
-        return {"kind": "attack", "ability": kit["basic"], "target": order["target"]}
+    if kind in ("attack", "attack_once"):
+        return {"kind": kind, "ability": kit["basic"], "target": order["target"]}
     ab = kit["abilities"][order["ability"]]
     mode = ab["target"]
     if mode == "self":
@@ -217,8 +235,8 @@ def public_order(unit) -> dict:
         return {"kind": "hold"}
     if o["kind"] == "move":
         return {"kind": "move", "path": [list(c) for c in o["path"][o["wp"]:]]}
-    if o["kind"] == "attack":
-        return {"kind": "attack", "target": o["target"]}
+    if o["kind"] in ("attack", "attack_once"):
+        return {"kind": o["kind"], "target": o["target"]}
     if o["kind"] == "recall":
         return {"kind": "recall"}
     out = {"kind": "cast", "ability": o["ability"]}

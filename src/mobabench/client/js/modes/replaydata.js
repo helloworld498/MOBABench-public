@@ -27,12 +27,13 @@ export function buildSlot(tag, id, data, fallbackKits) {
     label: header.public_id || header.scenario_id || header.scenario || id,
     seats: Array.isArray(header.seats) ? header.seats : [],
     result: data.result || null,
+    status: data.status || null, // live matches only
     explanation: (data.explanation || []).map(explanationLine),
   };
 }
 
 /** Lines are strings such as "12.3s  e2 is eliminated." (leading time optional) or {tick, text}. */
-function explanationLine(e) {
+export function explanationLine(e) {
   if (e && typeof e === 'object') return { tick: e.tick ?? null, text: e.text || '' };
   const m = /^\s*(\d+(?:\.\d+)?)\s*s\s+(.*)$/.exec(String(e));
   return m ? { tick: Math.round(parseFloat(m[1]) * 10), text: m[2] } : { tick: null, text: String(e) };
@@ -115,8 +116,8 @@ export function mergedEvents(slots) {
   return items;
 }
 
-export function resultText(result) {
-  if (!result) return 'no result';
+export function resultText(result, status) {
+  if (!result) return { live: 'being played', stalled: 'no news from the match' }[status] || 'no result';
   const reason = String(result.reason || '').replace(/_/g, ' ');
   return `${result.winner ? result.winner + ' wins' : 'draw'}${reason ? ' - ' + reason : ''}`;
 }

@@ -15,6 +15,16 @@ from ..sim.ruleset import default_config_dir, make_ruleset
 
 DEFAULT_HEROES = {3: ["anvil", "quill", "dart"], 5: ["anvil", "quill", "dart", "loom", "mend"]}
 REFERENCE_SPEED = 250
+VERSIONS = {"m0": "match.json", "m1": "match.m1.json", "m2": "match.m2.json",
+            "m3": "match.m3.json", "m3.1": "match.m3_1.json",
+            "m3.2": "match.m3_2.json"}            # match rules by version
+CURRENT = "m3.2"
+LAYERED_MAP = "bastion75"          # the 5v5 map with room for every layer of defences; bastion65 and 85 are for comparison
+# m1 is the first experimental environment. Its rules, kits and items are frozen: a changed number
+# changes this hash. New balance work belongs in a new version. m2 is the
+# baseline of m3; its hash and a recorded match are pinned in tests/match/test_m3.py, and so are those of m3,
+# the baseline of m3.1, and of m3.1, the baseline of m3.2 (test_m3_2.py).
+FROZEN = {"m1": "358934926a45752085fc34c0adbf7b70af05a4cfe51f1b1febfa6d5ac249e2d8"}
 
 
 def _read(name: str, config_dir=None) -> dict:
@@ -26,11 +36,35 @@ def load_map(name: str, config_dir=None) -> dict:
     return _read("maps/%s.json" % name, config_dir)
 
 
-def match_ruleset(config_dir=None, match_cfg=None) -> dict:
+def match_config(version=None, config_dir=None) -> dict:
+    """The match numbers of one version. A version may extend another and lists only its changes."""
+    version = version or CURRENT
+    if version not in VERSIONS:
+        raise ValueError("unknown match rules %r (known: %s)" % (version, ", ".join(VERSIONS)))
+    cfg = _read(VERSIONS[version], config_dir)
+    base = cfg.pop("extends", None)
+    if isinstance(cfg.get("objectives"), str):
+        cfg["objectives"] = _read(cfg["objectives"], config_dir)
+    return cfg if base is None else {**match_config(base, config_dir), **cfg}
+
+
+def five_map(version=None) -> str:
+    """The 5v5 map a version is played on by default."""
+    return LAYERED_MAP if "defences" in match_config(version) else "threereach"
+
+
+def assert_frozen(ruleset: dict) -> None:
+    """Refuse to run an experiment on a version whose rules differ from the frozen ones."""
+    version = ruleset["rules"]["match"].get("version")
+    if version in FROZEN and ruleset["hash"] != FROZEN[version]:
+        raise ValueError("rules %s are frozen, but this ruleset differs from them" % version)
+
+
+def match_ruleset(config_dir=None, match_cfg=None, version=None) -> dict:
     """Tactical rules and kits + match kits, match numbers and items."""
     rules = _read("rules.json", config_dir)
     kits = {k["id"]: k for k in _read("kits.json", config_dir)["kits"]}
-    cfg = copy.deepcopy(match_cfg) if match_cfg is not None else _read("match.json", config_dir)
+    cfg = copy.deepcopy(match_cfg) if match_cfg is not None else match_config(version, config_dir)
     for kid, over in (cfg.pop("kit_overrides", None) or {}).items():
         for aid, fields in over.get("abilities", {}).items():
             for ab in kits[kid]["abilities"]:
@@ -38,14 +72,45 @@ def match_ruleset(config_dir=None, match_cfg=None) -> dict:
                     ab.update(fields)
     for kit in cfg.pop("kits", []):
         kits[kit["id"]] = kit
+    for kit in _read(cfg.pop("defence_kits"), config_dir)["kits"] if "defence_kits" in cfg else ():
+        kits[kit["id"]] = kit
+    if "objectives" in cfg:
+        kits.update({kit["id"]: kit for kit in (cfg["objectives"].pop("kits", None) or [])})
+    on = cfg.get("mechanics") or {}
+    parts, shop_items = cfg.pop("hero_parts", None), cfg.pop("shop_items", None)
+    if parts is not None:
+        _add_parts(kits, _read(parts, config_dir), on)
     rules["match"] = cfg
-    rules["items"] = _read("items.json", config_dir)
+    rules["items"] = _read(shop_items if shop_items and on.get("shop") else "items.json", config_dir)
     return make_ruleset(rules, kits)
+
+
+def _add_parts(kits, parts, on) -> None:
+    """Extend kits with the numbers of every mechanic that is on, and of no other. An entry under
+    `abilities` belongs to the number (damage, heal or shield) of that ability, one under
+    `ability_fields` to the ability itself."""
+    for name, part in parts.items():
+        if not on.get(name) or not isinstance(part, dict):
+            continue
+        for kit in part.get("add_kits", []):
+            kits[kit["id"]] = kit
+        for kid, extra in part.get("kits", {}).items():
+            kit = kits[kid]
+            kit.update({k: v for k, v in extra.items() if k not in ("abilities", "costs", "ability_fields")})
+            for ab in kit["abilities"]:
+                if ab["id"] in extra.get("costs", {}):
+                    ab["mana"] = extra["costs"][ab["id"]]
+                ab.update(extra.get("ability_fields", {}).get(ab["id"], {}))
+                for e in ab["effects"]:
+                    if "amount" in e or "damage" in e:
+                        e.update(extra.get("abilities", {}).get(ab["id"], {}))
 
 
 def _grid(game_map, ruleset):
     solid = [tuple(t["pos"]) for side in game_map["towers"].values() for t in side]
     solid += [tuple(c) for c in game_map["cores"].values()]
+    solid += [tuple(c) for c in (game_map.get("inhibitors") or {}).values()]
+    solid += [tuple(c) for side in (game_map.get("core_towers") or {}).values() for c in side]
     r = ruleset["rules"]
     return get_grid(game_map["rows"], solid, r["step_cost_orthogonal_mc"],
                     r["step_cost_diagonal_mc"])
@@ -122,17 +187,109 @@ def opening_assignments(game_map, ruleset, n: int, heavy_lane=None) -> dict:
                        "travel_spread_pct": spread}}
 
 
+def _structures(game_map, team, cfg) -> tuple:
+    """(unit specs, guards) of one team. A tower is guarded by the tower in front of it, the core by the
+    towers of any one lane. With `defences` in the rules and a place for an inhibitor on the map, every tier
+    has its own kit and the core lies behind any base tower, the inhibitor and two core towers:
+
+        defences: {"tiers": tiers that stand, from the outside in; "tower_kits": {tier: kit};
+                   "core_towers", "inhibitor": kit or null for none; "core": kit}
+    """
+    p, d = team[0], cfg.get("defences") if game_map.get("inhibitors") else None
+    units, guards, by_lane = [], {}, {}
+    for t in sorted(game_map["towers"][team], key=lambda t: (t["lane"], t["rank"])):
+        tier = {} if d is None else {"tier": ("outer", "inner", "base")[t["rank"] - 1]}
+        if d is not None and tier["tier"] not in d["tiers"]:
+            continue
+        tid = "%st_%s_%d" % (p, t["lane"], t["rank"])
+        if by_lane.get(t["lane"]):
+            guards[tid] = [[by_lane[t["lane"]][-1]]]      # guarded by the tower in front
+        by_lane.setdefault(t["lane"], []).append(tid)
+        units.append({"id": tid, "team": team, "kit": cfg["towers"]["kit"] if d is None
+                      else d["tower_kits"][tier["tier"]], "kind": "tower",
+                      "pos": list(t["pos"]), "lane": t["lane"], **tier})
+    core = "%s_core" % p
+    guards[core] = [list(v) for v in by_lane.values()]
+    if d is not None:
+        lanes = [[v[-1]] for v in by_lane.values()]       # the last tower of any one lane
+        inside = []                                       # what every structure further in depends on
+        if d["inhibitor"]:
+            inside = ["%s_inhibitor" % p]
+            guards[inside[0]] = lanes
+            units.append({"id": inside[0], "team": team, "kit": d["inhibitor"], "kind": "inhibitor",
+                          "pos": list(game_map["inhibitors"][team])})
+        if d["core_towers"]:
+            ids = ["%st_core_%d" % (p, i + 1) for i in range(len(game_map["core_towers"][team]))]
+            for tid, pos in zip(ids, game_map["core_towers"][team]):
+                guards[tid] = [list(inside)] if inside else copy.deepcopy(lanes)
+                units.append({"id": tid, "team": team, "kit": d["core_towers"], "kind": "tower",
+                              "pos": list(pos), "tier": "core"})
+            inside = inside + ids
+        guards[core] = [inside] if inside else lanes
+    units.append({"id": core, "team": team, "kit": cfg["cores"]["kit"] if d is None else d["core"],
+                  "kind": "core", "pos": list(game_map["cores"][team])})
+    return units, guards
+
+
+def _objective_sites(game_map, cfg) -> list:
+    """Sites of the neutral objectives (sim/neutrals.py), on maps that have places for them. The sovereign
+    appears where the convergence was."""
+    on = {k: v for k, v in (cfg.get("objectives") or {}).items() if v}
+    if not on or "convergence" not in game_map:
+        return []
+    places = [("convergence", "convergence", game_map["convergence"]),
+              ("sovereign", "sovereign", game_map["convergence"]), ("warden", "warden", game_map["warden"])]
+    out = [{"id": i, "pos": list(pos), "kit": on[i]["kits"][0], "boss": True, "type": kind}
+           for i, kind, pos in places if i in on]
+    return out + [{"id": "nest_%d" % (n + 1), "pos": list(pos), "kit": on["nests"]["kits"][0], "boss": True,
+                   "type": "nest"} for n, pos in enumerate(game_map["nests"]) if "nests" in on]
+
+
+COMMUNICATION = ("silent", "open", "captain")
+
+
+def message_senders(units, communication) -> dict:
+    """Who may send messages under a communication condition.
+
+    `communication` is one of COMMUNICATION for both teams, or {"west": ..., "east": ...}.
+    silent: nobody. open: every hero. captain: one hero per team, the first one listed unless
+    another is named ("captain:w2"). Receiving is never restricted.
+    """
+    spec = communication if isinstance(communication, dict) else {
+        "west": communication, "east": communication}
+    if set(spec) != {"west", "east"}:
+        raise ValueError("communication needs a condition for west and east")
+    out = {}
+    for team, text in spec.items():
+        ids = [u["id"] for u in units if u.get("kind") == "hero" and u["team"] == team]
+        mode, _, captain = str(text).partition(":")
+        if mode not in COMMUNICATION or (captain and (mode != "captain" or captain not in ids)):
+            raise ValueError("unknown communication condition %r for %s" % (text, team))
+        out[team] = {"silent": [], "open": ids, "captain": [captain or ids[0]]}[mode]
+    return out
+
+
 def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="base",
                 order_delay_ticks=None, time_cap_ticks=None, config_dir=None,
-                match_cfg=None, game_map=None, scenario_id=None):
+                match_cfg=None, game_map=None, scenario_id=None, version=None,
+                communication="open", farming=None):
     """Return (scenario, ruleset) for a match on `map_name`.
 
     `heroes`: {"west": [kit ids], "east": [kit ids]} (default line-up otherwise).
     `start_mode`: "base" (heroes start on their spawn cells) or "assigned"
     (heroes start on their assigned cells; resources are identical either way).
+    `communication`: who may send messages, see `message_senders` (default: every hero).
+    `version`: match rules, one of VERSIONS (default CURRENT); `match_cfg` replaces them entirely.
+    `farming`: "shared", "proximity" or "precision", for rules that have that mechanic.
     """
     game_map = game_map or load_map(map_name, config_dir)
-    ruleset = match_ruleset(config_dir, match_cfg)
+    if farming is not None:
+        match_cfg = copy.deepcopy(match_cfg) if match_cfg is not None \
+            else match_config(version, config_dir)
+        if "farming" not in (match_cfg.get("mechanics") or {}):
+            raise ValueError("rules %s have no farming modes" % match_cfg.get("version"))
+        match_cfg["mechanics"]["farming"] = {"mode": farming}
+    ruleset = match_ruleset(config_dir, match_cfg, version)
     cfg = ruleset["rules"]["match"]
     n = game_map["team_size"]
     heroes = heroes or {"west": DEFAULT_HEROES[n], "east": DEFAULT_HEROES[n]}
@@ -150,23 +307,17 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
             units.append({"id": "%s%d" % (p, i + 1), "team": team, "kit": kit, "kind": "hero",
                           "pos": list(cell if start_mode == "assigned" else spawn),
                           "spawn": list(spawn), "assignment": list(cell)})
-        by_lane = {}
-        for t in sorted(game_map["towers"][team], key=lambda t: (t["lane"], t["rank"])):
-            tid = "%st_%s_%d" % (p, t["lane"], t["rank"])
-            if by_lane.get(t["lane"]):
-                guards[tid] = [[by_lane[t["lane"]][-1]]]      # guarded by the tower in front
-            by_lane.setdefault(t["lane"], []).append(tid)
-            units.append({"id": tid, "team": team, "kit": cfg["towers"]["kit"], "kind": "tower",
-                          "pos": list(t["pos"]), "lane": t["lane"]})
-        core = "%s_core" % p
-        guards[core] = [list(v) for v in by_lane.values()]
-        units.append({"id": core, "team": team, "kit": cfg["cores"]["kit"], "kind": "core",
-                      "pos": list(game_map["cores"][team])})
+        built, protects = _structures(game_map, team, cfg)
+        units += built
+        guards.update(protects)
     camps = []
     for team in ("west", "east"):
         for i, c in enumerate(game_map["camps"][team]):
             camps.append({"id": "n%s%d" % (team[0], i + 1), "pos": list(c), "kit": "camp"})
-    if game_map.get("warden"):
+    sites = _objective_sites(game_map, cfg)
+    if sites:
+        camps += sites
+    elif game_map.get("warden"):
         camps.append({"id": "warden", "pos": list(game_map["warden"]), "kit": cfg["boss"]["kit"],
                       "boss": True})
     cap = time_cap_ticks or cfg["time_cap_ticks"]["%dv%d" % (n, n)]
@@ -187,4 +338,6 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
     }
     if order_delay_ticks:
         scenario["order_delay_ticks"] = dict(order_delay_ticks)
+    if communication != "open":       # left out when open: the scenario is then unchanged
+        scenario["message_senders"] = message_senders(units, communication)
     return scenario, ruleset

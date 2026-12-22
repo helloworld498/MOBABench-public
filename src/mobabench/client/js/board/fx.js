@@ -227,7 +227,14 @@ export function drawEventFx(g, st, ev, age, info) {
       const color = colorOf(ev.unit) || '#fff';
       ring(ctx, p[0], p[1], R * (0.8 + age * 0.35), color, 3, fade(FX_SPAN));
       ring(ctx, p[0], p[1], R * (0.4 + age * 0.2), '#ffffff', 1.5, fade(FX_SPAN));
-      L(ev.kind === 'core' ? 'CORE DESTROYED' : 'TOWER DOWN', p, -R * 1.4, '#ffffff', FX_SPAN, 6, size + 1);
+      L(ev.kind === 'core' ? 'CORE DESTROYED' : ev.kind === 'inhibitor' ? 'INHIBITOR DOWN' : 'TOWER DOWN', p, -R * 1.4, '#ffffff', FX_SPAN, 6, size + 1);
+      return;
+    }
+    case 'structure_restored': {
+      const p = info.posOf(ev.unit);
+      if (!p) return;
+      ring(ctx, p[0], p[1], R * (1.8 - age * 0.1), colorOf(ev.unit) || '#fff', 3, fade(FX_SPAN));
+      L('INHIBITOR RESTORED', p, -R * 1.4, '#ffffff', FX_SPAN, 6, size + 1);
       return;
     }
     case 'level_up': {

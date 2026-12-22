@@ -39,22 +39,27 @@ def expire(sim) -> None:
                 if u.slow_until <= tick or pct > u.slow_pct:
                     u.slow_pct = pct
                 u.slow_until = tick + 1
+    if sim.match is not None and sim.match.neutrals is not None:
+        sim.match.neutrals.apply_slows(sim)
 
 
 def start_ability(sim, unit, ab, target, cast_events) -> None:
     """Begin an ability: spend the cooldown, set the lock, open the windup."""
     tick = sim.tick
-    unit.ready[ab["id"]] = tick + ab["cooldown"]
+    cooldown, windup = ab["cooldown"], ab["windup"]
+    if sim.match is not None and sim.match.combat is not None:
+        cooldown, windup = sim.match.combat.start(sim, unit, ab)
+    unit.ready[ab["id"]] = tick + cooldown
     unit.lock_until = tick + ab["lock"]
     unit.windup = {"ability": ab["id"], "target": target, "start": tick,
-                   "done": tick + ab["windup"]}
+                   "done": tick + windup}
     unit.acted = tick
     seers = sim.seers(unit)
     fields = {"src": unit.id, "ability": ab["id"]}
     if target is not None:
         fields["target"] = list(target) if isinstance(target, tuple) else target
-    if ab["windup"]:
-        fields["windup_ticks"] = ab["windup"]
+    if windup:
+        fields["windup_ticks"] = windup
     # An enemy watching the caster is not told who an ally-targeted ability is aimed at
     # unless it also sees that unit.
     blind = set()
@@ -97,6 +102,11 @@ def _unit_target(sim, unit, order, cast_events) -> None:
         else:
             unit.goal = mem["pos"]
         return
+    if hostile and sim.match is not None and not sim.match.vulnerable(sim, tgt):
+        sim.add_feedback(unit.id, {"tick": tick, "status": "ended", "order": public_order(unit),
+                                   "reason": "target_invulnerable"})
+        set_hold(unit)
+        return
     if in_range(unit.pos, tgt.pos, ab["r2"]) and (
             not ab["needs_los"] or sim.grid.los(unit.pos, tgt.pos)):
         if unit.ready[ab["id"]] <= tick and unit.lock_until <= tick:
@@ -107,15 +117,20 @@ def _unit_target(sim, unit, order, cast_events) -> None:
 
 def _beside(sim, unit, cell):
     """Approach cell for a target on a non-walkable cell (a structure): the
-    reachable neighbouring cell nearest to the unit."""
+    reachable neighbouring cell nearest to the unit (free cells first with `free_approach`)."""
     grid = sim.grid
+    taken = ()
+    if sim.match is not None and sim.match.mech.free_approach:
+        seen = sim.visible[unit.team]
+        taken = {v.pos for v in (sim.units[i] for i in sim.order_ids) if v.alive and v is not unit
+                 and (v.team == unit.team or v.id in seen)}
     best = None
     for dx in (-1, 0, 1):
         for dy in (-1, 0, 1):
             c = (cell[0] + dx, cell[1] + dy)
             if c == cell or not grid.walkable(c) or not grid.connected(unit.pos, c):
                 continue
-            key = ((c[0] - unit.pos[0]) ** 2 + (c[1] - unit.pos[1]) ** 2, c[1],
+            key = (c in taken, (c[0] - unit.pos[0]) ** 2 + (c[1] - unit.pos[1]) ** 2, c[1],
                    c[0] if unit.side == 0 else -c[0])
             if best is None or key < best[0]:
                 best = (key, c)
@@ -140,13 +155,14 @@ def run_abilities(sim) -> None:
             u.goal = move_goal(u)
         elif kind == "recall":
             pass    # channelling; completion and interruption are handled by the match clock
-        elif kind == "attack" or o["mode"] in ("enemy", "ally"):
+        elif kind in ("attack", "attack_once") or o["mode"] in ("enemy", "ally"):
             _unit_target(sim, u, o, cast_events)
         elif u.lock_until <= tick:
             start_ability(sim, u, sim.kits[u.kit]["abilities"][o["ability"]], o["target"],
                           cast_events)
 
     grid = sim.grid
+    combat = None if sim.match is None else sim.match.combat
     resolutions = []
     for uid in sim.order_ids:
         u = units[uid]
@@ -157,7 +173,7 @@ def run_abilities(sim) -> None:
         u.windup = None
         u.acted = tick
         u.last_action = {"ability": ab["id"], "target": wd["target"], "tick": tick}
-        if u.order is not None and u.order["kind"] == "cast":
+        if u.order is not None and u.order["kind"] in ("cast", "attack_once"):
             set_hold(u)
         mode = ab["target"]
         tgt = None
@@ -174,6 +190,8 @@ def run_abilities(sim) -> None:
                 why = "target_dead" if tgt.id in sim.known_dead[u.team] else "target_not_visible"
             elif not tgt.alive:
                 why = "target_dead"
+            elif mode == "enemy" and sim.match is not None and not sim.match.vulnerable(sim, tgt):
+                why = "target_invulnerable"
             elif not in_range(u.pos, tgt.pos, ab["r2"]):
                 why = "out_of_range"
             elif ab["needs_los"] and not grid.los(u.pos, tgt.pos):
@@ -182,13 +200,17 @@ def run_abilities(sim) -> None:
                 sim.emit("miss", sim.seers(u), src=u.id, ability=ab["id"], target=tgt.id,
                          reason=why)
                 continue
+        power = None if combat is None else combat.snapshot(sim, u, ab)
+        if u.kind == "neutral" and sim.match.neutrals is not None:
+            sim.match.neutrals.swing(sim, sim.match, u, ab, tgt, power)
         if ab["proj"]:
-            launch(sim, u, ab, tgt, cell, wd["start"])
+            launch(sim, u, ab, tgt, cell, wd["start"], power)
             continue
         resolutions.append({"unit": u, "ab": ab, "tgt": tgt, "cell": cell,
-                            "start": wd["start"]})
+                            "start": wd["start"], "power": power})
     if sim.projectiles:
         advance_projectiles(sim, resolutions)
     detonations = [f for f in sim.fields if f["damage"] and f["armed"] == tick]
-    if resolutions or detonations:
-        apply_resolutions(sim, resolutions, detonations, cast_events)
+    extra = [] if sim.match is None or sim.match.neutrals is None else sim.match.neutrals.hits(sim)
+    if resolutions or detonations or extra:
+        apply_resolutions(sim, resolutions, detonations, cast_events, extra)

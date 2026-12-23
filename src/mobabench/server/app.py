@@ -76,6 +76,9 @@ def viewer_static(hdr: dict) -> dict:
     static.pop("your_team", None)
     static["opening_assignments"] = {}
     static["deadline_tick"] = scenario.get("max_ticks")
+    lanes = (scenario.get("match") or {}).get("lane_of")
+    if lanes:                         # a player is told only its own team's lanes
+        static["match"] = {**static["match"], "lane_of": dict(lanes)}
     return static
 
 

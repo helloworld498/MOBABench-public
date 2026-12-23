@@ -89,6 +89,10 @@ class MatchState(BountyMixin):
             self.neutrals.asc.hk = self.hk
         self.wilds = Wilds(self, sim) if cfg.get("wilds") else None
         self.striders = dict(sim.scenario["match"].get("striders") or {})      # team -> its one hero with the role
+        if self.cfg.get("after_cast", "resume_attack") != "resume_attack":
+            raise ValueError("match.after_cast can only be resume_attack")
+        self.resume = "after_cast" in self.cfg           # a hero goes back to the attack order a cast interrupted
+        self.lane_of = dict(sim.scenario["match"].get("lane_of") or {})        # hero -> the lane it is assigned to
         self.corpses = []                  # [purge tick, unit id]
         self.calls = []                    # (hero, allied hero it hit) on this tick, for tower_aggression
         self.dying = {}                    # id -> level of units dying on the current tick

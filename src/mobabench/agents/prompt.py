@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 
 from mobabench.eval.plan import ABORT_FRACTION, ENGAGE_RADIUS, MAX_PLAN_WAYPOINTS
+from mobabench.sim.ability_panel import lines as ability_lines
 from mobabench.sim.ruleset import STRUCTURES
 
 PROMPT_VERSION = "p7"
@@ -266,16 +267,26 @@ def _bits(hex_text: str, n: int) -> list:
 def user_prompt(static: dict, obs: dict, notes: str | None = None, memory: str | None = None,
                 mode: str = "interactive", discussion: str | None = None) -> str:
     you, team = static["your_unit"], static["your_team"]
-    slim = {k: v for k, v in obs.items() if k != "visible_cells"}
+    slim = {k: v for k, v in obs.items() if k not in ("visible_cells", "abilities_now")}
     head = f"You control unit {you} on the {team} team. {static['objective_text']}"
     if static.get("match"):
         head += f" Your spawn cell is {json.dumps(static['match']['spawn'])}."
+        if static["match"]["rules"].get("tower_sides"):
+            foe = next(t for t in static["rosters"] if t != team)
+            head += (f" Towers with ids that start with {team[0]}t_ are your team's and never attack your team; those "
+                     f"that start with {foe[0]}t_ are the enemy's.")
         strider = static["match"].get("striders", {}).get(team)
         if strider == you:
             head += (" You are your team's Strider, its only one: you are assigned to the wilds (camps, river creatures, "
                      "objectives) instead of a lane.")
         elif strider:
             head += f" Your team's Strider is {strider}; you are assigned to the lanes, not to the wilds."
+        lane_of = static["match"].get("lane_of")
+        if lane_of:
+            if you in lane_of:
+                head += (f" Your assigned lane is {lane_of[you]}. You may leave it whenever you decide to, for example "
+                         "to help your team.")
+            head += " Lanes of your team: " + ", ".join(f"{uid} {lane}" for uid, lane in lane_of.items()) + "."
     if mode == "interactive" and can_send(static):
         head += " You may send short messages to teammates."
     parts = [head]
@@ -288,6 +299,7 @@ def user_prompt(static: dict, obs: dict, notes: str | None = None, memory: str |
         "TEAMS\n" + json.dumps(static["rosters"], separators=(",", ":")),
         *([] if static.get("match") else [terrain(static)]),
         "BOARD NOW\n" + board_text(static, obs),
+        *(["YOUR ABILITIES NOW\n" + ability_lines(obs["abilities_now"])] if obs.get("abilities_now") else []),
         "STATE NOW (JSON)\n" + json.dumps(slim, separators=(",", ":")),
     ]
     if memory:

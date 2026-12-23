@@ -258,6 +258,8 @@ def public_order(unit) -> dict:
     out = {"kind": "cast", "ability": o["ability"]}
     if o["target"] is not None:
         out["target"] = list(o["target"]) if isinstance(o["target"], tuple) else o["target"]
+    if "then" in o:
+        out["then"] = {"kind": "attack", "target": o["then"]["target"]}
     return out
 
 
@@ -277,6 +279,22 @@ def set_hold(unit) -> None:
     unit.route = None
     unit.route_goal = None
     unit.blocked = 0
+
+
+def end_cast(unit, target=None) -> None:
+    """The cast order is over: back to the attack order it interrupted (`match.after_cast`), or hold. `target`: a unit
+    that can no longer be attacked."""
+    then = (unit.order or {}).get("then")
+    set_hold(unit)
+    if then is not None and then["target"] != target:
+        unit.order, unit.orig = dict(then), {"kind": "attack", "target": then["target"]}
+
+
+def _interrupted_attack(sim, unit, order):
+    """The attack order that a cast delivered now interrupts, or None."""
+    if order["kind"] != "cast" or unit.order is None or sim.match is None or not sim.match.resume:
+        return None
+    return dict(unit.order) if unit.order["kind"] == "attack" else unit.order.get("then")
 
 
 def deliver(sim) -> None:
@@ -317,9 +335,12 @@ def deliver(sim) -> None:
         if order["kind"] in INSTANT:
             sim.match.apply_instant(sim, unit, order)
         elif order != unit.orig and not (order["kind"] == "hold" and unit.order is None):
+            then = _interrupted_attack(sim, unit, order)
             cancel_windup(sim, unit, "order")
             set_hold(unit)
             unit.order = internal_order(sim, unit, order)
+            if then is not None:
+                unit.order["then"] = then
             unit.orig = None if unit.order is None else order
         sim.emit("order_accepted", (unit.team,), unit=uid, order=shown)
         sim.add_feedback(uid, {"tick": tick, "status": "accepted", "order": shown})

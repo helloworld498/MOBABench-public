@@ -83,7 +83,7 @@ def build(args):
     try:
         scenario, ruleset = build_match(
             args.map, time_cap_ticks=args.cap, version=args.rules, order_delay_ticks=delays,
-            farming=args.farming, heroes=line_ups(args.heroes, args.map, args.rules),
+            farming=args.farming, heroes=line_ups(args.heroes, args.map, args.rules), assign_lanes=args.assign_lanes,
             communication="open" if set(comm.values()) == {"open"} else comm)
         assert_frozen(ruleset)
     except ValueError as exc:
@@ -124,7 +124,7 @@ def series_options(args, scenario, ruleset, seat) -> dict:
 
 
 EXPECTED_TICKS = 3900        # mean length of evenly matched scripted m1 matches
-LAYERED_TICKS = {"m3.1": 12500, "m3.2": 17400, "m4": 20000, "m5": 20000}      # the same on the 5v5 maps with layered defences
+LAYERED_TICKS = {"m3.1": 12500, "m3.2": 17400, "m4": 20000, "m5": 20000, "m5.1": 9200}      # the same on the 5v5 maps with layered defences
 # scripts that take the model seats in a rehearsal
 STAND_IN = {"west": "pusher", "east": "sieger"}
 
@@ -319,6 +319,8 @@ def parser() -> argparse.ArgumentParser:
     p.add_argument("--rules", default=CURRENT, choices=sorted(VERSIONS), help="match rules version")
     p.add_argument("--farming", choices=FARMING_MODES, help="who is paid for a minion (rules m2)")
     p.add_argument("--heroes", nargs="+", metavar="TEAM=HERO,...", help="line-ups, e.g. east=bastion,rasp,reaper,fang,thorn")
+    p.add_argument("--assign-lanes", action="store_true",
+                   help="tell every hero its lane; without it the players choose lanes themselves")
     p.add_argument("--games", type=int, default=1)
     p.add_argument("--comm", default="open", metavar="CONDITION",
                    help="messages during play: silent, open or captain[:hero], or west=...,east=...")

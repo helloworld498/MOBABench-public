@@ -356,6 +356,24 @@ def test_every_agent_is_told_who_the_strider_is():
     assert told == {"w1": False, "w2": False, "w3": True, "w4": False, "w5": False}
 
 
+def test_lanes_are_assigned_only_on_request():
+    plain, _ = build_match("bastion75", version="m5")
+    assert "lane_of" not in plain["match"] and "ASSIGNED LANES" not in game().rules_text()
+    sim = game(assign_lanes=True)
+    west = {"w1": "top", "w2": "mid", "w4": "bot", "w5": "bot"}
+    assert sim.scenario["match"]["lane_of"] == {**west, **{"e" + k[1]: v for k, v in west.items()}}
+    assert "may leave its lane at any time, for example to help its team" in sim.rules_text()
+    for uid in ("w1", "w2", "w3", "w4", "w5"):
+        st = sim.static_for(uid)
+        assert st["match"]["lane_of"] == west           # its own team's only
+        text = user_prompt(st, sim.observe(uid))
+        assert "Lanes of your team: w1 top, w2 mid, w4 bot, w5 bot." in text
+        assert (f"Your assigned lane is {west.get(uid)}. You may leave it whenever you decide to" in text) == (uid != "w3")
+    told, _ = build_match("bastion75", version="m5", assign_lanes=True)
+    del told["match"]["lane_of"]
+    assert told == plain                                # nothing else differs
+
+
 # ------------------------------------------------------------------- wards, moves, texts
 def test_ward_charges_come_back_in_base():
     sim = game()

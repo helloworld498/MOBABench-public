@@ -50,7 +50,7 @@ export class TeamCards {
     },
     el('span', { class: 'hc-icon' }, heroIcon(r.kit, style, 30, !u || !r.alive), el('b', { class: 'hc-level', title: 'Level', text: r.level ?? '?' })),
     el('span', { class: 'hc-main' },
-      el('span', { class: 'hc-top' }, el('b', { text: r.name }), el('small', { text: showPlayer && r.player ? `${r.id} ${r.player}` : r.id }),
+      el('span', { class: 'hc-top' }, el('b', { text: r.name }), el('small', { text: [r.id, st.laneOf(r.id), showPlayer && r.player].filter(Boolean).join(' ') }),
         el('span', { class: 'hc-kda', title: 'Kills / deaths / assists', text: kda(r.tally) })),
       u && r.alive ? el('span', { class: 'hc-bars' }, bars(u)) : null,
       st.isStrider(r.id) ? el('span', { class: 'hc-role', title: 'The one hero of this team assigned to the wilds', text: 'Strider' }) : null,

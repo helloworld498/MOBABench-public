@@ -13,7 +13,8 @@ from pathlib import Path
 
 from . import kit_data
 
-ENGINE_VERSION = "0.8.0"           # newest rules this code runs: `match.wilds`
+ENGINE_VERSION = "0.9.0"           # newest rules this code runs: `match.after_cast`
+WILDS_ENGINE_VERSION = "0.8.0"     # rules with `match.wilds`
 KITS_ENGINE_VERSION = "0.7.0"      # rules with `mechanics.hero_kits`
 OBJECTIVE_ENGINE_VERSION = "0.6.0" # rules with any of TOWER_MECHANICS, or `match.objectives`
 DEFENCE_ENGINE_VERSION = "0.5.0"   # rules with any of DEFENCE_MECHANICS
@@ -79,8 +80,10 @@ def engine_version_for(rules: dict) -> str:
     if not isinstance(match, dict) or "mechanics" not in match:
         return BASE_ENGINE_VERSION
     on = match["mechanics"] or {}
-    if match.get("wilds"):
+    if match.get("after_cast"):
         return ENGINE_VERSION
+    if match.get("wilds"):
+        return WILDS_ENGINE_VERSION
     if on.get("hero_kits"):
         return KITS_ENGINE_VERSION
     if match.get("objectives") or any(on.get(name) for name in TOWER_MECHANICS):

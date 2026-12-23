@@ -42,6 +42,8 @@ export function normalizeStatic(raw, fallbackKits) {
   st.items = Object.fromEntries(((st.match && st.match.items) || []).map((it) => [it.id, it]));
   st.hasRecipes = Object.values(st.items).some((it) => it.recipe);
   st.isStrider = (id) => Object.values((st.match && st.match.striders) || {}).includes(id);
+  // the lane a hero was assigned to, in matches that assign lanes
+  st.laneOf = (id) => ((st.match && st.match.lane_of) || {})[id] || null;
   st.isHero = (id) => !!unitTeam[id];
   st.bounds = st.isMatch ? openBounds(wall, w, h) : [0, 0, w - 1, h - 1];
   st.isWall = (x, y) => x < 0 || y < 0 || x >= w || y >= h || wall[y * w + x] === 1;

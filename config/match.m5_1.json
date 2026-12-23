@@ -1,0 +1,8 @@
+{
+ "version": "m5.1",
+ "extends": "m5",
+ "tower_range": 4,
+ "tower_sides": "stated",
+ "after_cast": "resume_attack",
+ "ability_panel": true
+}

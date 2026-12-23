@@ -153,7 +153,7 @@ def test_cli_runs_a_match_and_saves_a_verifiable_replay(tmp_path, capsys):
 
 def test_observation_stays_small_enough_to_send_every_decision():
     sizes = {}
-    for name, limit in (("splitfork", 15000), ("threereach", 24000)):
+    for name, limit in (("splitfork", 16000), ("threereach", 26000)):
         sc, rs = build_match(name)
         sim = Sim(sc, rs)
         bots = team_bots(sc, {"west": "pusher", "east": "skirmisher"})

@@ -154,7 +154,8 @@ class LaneBot:
 
     def tanked(self, tower) -> int:
         """Allied minions standing inside an enemy tower's range (they draw its fire)."""
-        return sum(1 for u in self.own_minions if d2(u["pos"], tower["pos"]) <= 42)
+        reach = next((a["range"] for a in self.kits[tower["kit"]]["abilities"] if a.get("basic")), 6.5)
+        return sum(1 for u in self.own_minions if d2(u["pos"], tower["pos"]) <= reach ** 2)
 
     def wants_shop(self) -> bool:
         me = self.me

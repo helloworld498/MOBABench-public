@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import json
 
-from . import kit_view, match_view
+from . import ability_panel, kit_view, match_view
 from .orders import locked, public_order
 from .perception import true_seen_by
 from .projectiles import visible_projectiles
@@ -292,6 +292,8 @@ def build_observation(sim, unit_id: str) -> dict:
     }
     if sim.match is not None:
         match_view.observation(sim, u, out)
+        if sim.match.cfg.get("ability_panel"):
+            out["abilities_now"] = ability_panel.build(sim, u, out["you"])
     return out
 
 

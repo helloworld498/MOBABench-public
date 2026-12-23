@@ -9,7 +9,7 @@ from __future__ import annotations
 from .effects import apply_resolutions
 from .grid import in_range
 from .movement import move_goal
-from .orders import public_order, set_hold
+from .orders import end_cast, public_order
 from .projectiles import advance_projectiles, launch
 
 
@@ -105,7 +105,7 @@ def _unit_target(sim, unit, order, cast_events) -> None:
     if (tgt.id in sim.known_dead[unit.team]) if hostile else (not tgt.alive):
         sim.add_feedback(unit.id, {"tick": tick, "status": "ended", "order": public_order(unit),
                                    "reason": "target_dead"})
-        set_hold(unit)
+        end_cast(unit, tgt.id)
         return
     if hostile and tgt.id not in sim.visible[unit.team]:
         # Live tracking stops here: the unit heads for the team's last sighting (never the
@@ -118,14 +118,14 @@ def _unit_target(sim, unit, order, cast_events) -> None:
                      last_seen_pos=last)
             sim.add_feedback(unit.id, {"tick": tick, "status": "target_lost",
                                        "order": public_order(unit), "reason": "target_lost"})
-            set_hold(unit)
+            end_cast(unit, tgt.id)
         else:
             unit.goal = mem["pos"]
         return
     if hostile and sim.match is not None and not sim.match.vulnerable(sim, tgt):
         sim.add_feedback(unit.id, {"tick": tick, "status": "ended", "order": public_order(unit),
                                    "reason": "target_invulnerable"})
-        set_hold(unit)
+        end_cast(unit, tgt.id)
         return
     if in_range(unit.pos, tgt.pos, ab["r2"]) and (
             not ab["needs_los"] or sim.grid.los(unit.pos, tgt.pos)):
@@ -146,7 +146,7 @@ def _start_ranked(sim, hk, unit, ab, target, cast_events) -> None:
         start_ability(sim, unit, ab, target, cast_events)
         return
     sim.add_feedback(unit.id, {"tick": sim.tick, "status": "ended", "order": public_order(unit), "reason": why})
-    set_hold(unit)
+    end_cast(unit)
 
 
 def _beside(sim, unit, cell):
@@ -216,7 +216,7 @@ def run_abilities(sim) -> None:
         u.acted = tick
         u.last_action = {"ability": ab["id"], "target": wd["target"], "tick": tick}
         if u.order is not None and u.order["kind"] in ("cast", "attack_once"):
-            set_hold(u)
+            end_cast(u)
         mode = "self" if "home" in wd else ab["target"]
         tgt = None
         cell = None

@@ -17,13 +17,15 @@ DEFAULT_HEROES = {3: ["anvil", "quill", "dart"], 5: ["anvil", "quill", "dart", "
 REFERENCE_SPEED = 250
 VERSIONS = {"m0": "match.json", "m1": "match.m1.json", "m2": "match.m2.json",
             "m3": "match.m3.json", "m3.1": "match.m3_1.json",
-            "m3.2": "match.m3_2.json", "m4": "match.m4.json", "m5": "match.m5.json"}            # match rules by version
-CURRENT = "m5"
+            "m3.2": "match.m3_2.json", "m4": "match.m4.json", "m5": "match.m5.json",
+            "m5.1": "match.m5_1.json"}            # match rules by version
+CURRENT = "m5.1"
 LAYERED_MAP = "bastion75"          # the 5v5 map with room for every layer of defences; bastion65 and 85 are for comparison
 # m1 is the first experimental environment. Its rules, kits and items are frozen: a changed number
 # changes this hash. New balance work belongs in a new version. m2 is the
 # baseline of m3; its hash and a recorded match are pinned in tests/match/test_m3.py, and so are those of m3,
-# the baseline of m3.1, of m3.1, the baseline of m3.2 (test_m3_2.py), of m3.2, the baseline of m4 (test_m4.py), and of m4, the baseline of m5 (test_m5.py).
+# the baseline of m3.1, of m3.1, the baseline of m3.2 (test_m3_2.py), of m3.2, the baseline of m4 (test_m4.py), of m4, the baseline of m5
+# (test_m5.py), and of m5, the baseline of m5.1 (test_m5_1.py).
 FROZEN = {"m1": "358934926a45752085fc34c0adbf7b70af05a4cfe51f1b1febfa6d5ac249e2d8"}
 
 
@@ -81,6 +83,13 @@ def match_ruleset(config_dir=None, match_cfg=None, version=None) -> dict:
     if "wilds" in cfg:
         kits.update({kit["id"]: kit for kit in (cfg["wilds"].pop("kits", None) or [])})
     on = cfg.get("mechanics") or {}
+    tower_range = cfg.pop("tower_range", None)
+    if tower_range is not None:         # every tower, and the distance at which it defends allied heroes
+        for kit in kits.values():
+            if kit.get("shape") == "tower":
+                for ab in kit["abilities"]:
+                    ab["range"] = tower_range
+        on["tower_aggression"]["protect_range"] = tower_range
     more_items = cfg.pop("more_items", [])
     parts, shop_items = cfg.pop("hero_parts", None), cfg.pop("shop_items", None)
     if parts is not None:
@@ -195,7 +204,7 @@ def opening_assignments(game_map, ruleset, n: int, heavy_lane=None) -> dict:
           and all(c[0] < mid for c in west) and spread <= 25)
     if not ok:
         raise ValueError("opening assignments failed validation: %r %r" % (west, ticks))
-    return {"west": west, "east": east,
+    return {"west": west, "east": east, "lanes": [i for i, k in zip(ids, counts) for _ in range(k)],
             "report": {"lane_counts": dict(zip(ids, counts)), "travel_ticks": ticks,
                        "travel_spread_pct": spread}}
 
@@ -303,6 +312,7 @@ def _assign(game_map, ruleset, n, heavy_lane) -> tuple:
     ring = [(x + dx, y + dy) for dx in (-2, 0, 2) for dy in (-2, 0, 2) if dx or dy]
     cell = min((c for c in ring if grid.walkable(c) and grid.connected(start, c) and grid.los(c, (x, y))
                 and list(c) not in out["west"]), key=lambda c: (travel(c), c[1], c[0]))
+    out["lanes"].insert(seat, None)
     out["west"].insert(seat, list(cell))
     out["east"].insert(seat, [game_map["w"] - 1 - cell[0], cell[1]])
     return out, seat
@@ -351,7 +361,7 @@ def line_ups(texts, map_name, version) -> dict | None:
 def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="base",
                 order_delay_ticks=None, time_cap_ticks=None, config_dir=None,
                 match_cfg=None, game_map=None, scenario_id=None, version=None,
-                communication="open", farming=None):
+                communication="open", farming=None, assign_lanes=False):
     """Return (scenario, ruleset) for a match on `map_name`.
 
     `heroes`: {"west": [kit ids], "east": [kit ids]} (default line-up otherwise).
@@ -360,6 +370,8 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
     `communication`: who may send messages, see `message_senders` (default: every hero).
     `version`: match rules, one of VERSIONS (default CURRENT); `match_cfg` replaces them entirely.
     `farming`: "shared", "proximity" or "precision", for rules that have that mechanic.
+    `assign_lanes`: tell every hero the lane it is assigned to (by its place in the line-up; both teams
+    alike). Otherwise the choice of lanes is left to the players. Nothing enforces an assignment.
     """
     game_map = game_map or load_map(map_name, config_dir)
     if farming is not None:
@@ -415,6 +427,9 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
     }
     if strider is not None:
         scenario["match"]["striders"] = {t: "%s%d" % (t[0], strider + 1) for t in ("west", "east")}
+    if assign_lanes:                  # left out otherwise: the scenario is then unchanged
+        scenario["match"]["lane_of"] = {"%s%d" % (t[0], i + 1): lane for t in ("west", "east")
+                                        for i, lane in enumerate(assign["lanes"]) if lane}
     if order_delay_ticks:
         scenario["order_delay_ticks"] = dict(order_delay_ticks)
     if communication != "open":       # left out when open: the scenario is then unchanged

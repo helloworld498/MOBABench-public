@@ -4,7 +4,7 @@ plain tactical scenario's rules text is unchanged.
 """
 from __future__ import annotations
 
-from . import combat_text, kit_text, neutral_text, structure_text, towers, wilds_text
+from . import ability_panel, combat_text, kit_text, neutral_text, structure_text, towers, wilds_text
 from .mechanics import Mechanics, rules_lines
 
 
@@ -85,6 +85,10 @@ def extra_sections(sim) -> list:
         "'guards' cannot be damaged or targeted (target_invulnerable) until every structure "
         "in at least one of its guard groups is destroyed. Positions, destruction and "
         "vulnerability of all towers and cores are public; their hp is seen like any unit's.")
+    if c.get("tower_sides"):
+        add("- Sides of towers: %s; structures lists the team of each. A tower attacks only units of the other team. It "
+            "never attacks or damages a unit of its own team, wherever that unit stands." % ", ".join(
+                "ids that start with %st_ are towers of %s" % (t[0], t) for t in sim.teams))
     for line in structure_text.structure_lines(sim):
         add(line)
     for line in rules_lines(c) + combat_text.minion_lines(ms.mech, c):
@@ -93,6 +97,13 @@ def extra_sections(sim) -> list:
     L.extend(combat_text.mana_lines(ms))
     if ms.hk is not None:
         L = kit_text.adapt("\n".join(L), kit_text.MATCH_CHANGES).split("\n") + kit_text.section(ms)
+        if ms.resume:
+            L.append("- After a cast: a hero that was carrying out an attack order (not attack_once) when a cast order arrived goes back to that "
+                     "attack as soon as the cast has taken effect or has ended without effect; the order shows it as then. Any order you "
+                     "give in between replaces both. After an ability with a channel, a rejected order, or a cast that "
+                     "interrupted no attack order, the hero holds.")
+        if c.get("ability_panel"):
+            L.append(ability_panel.rules_line())
         add = L.append
     add("")
     add("MATCH: ECONOMY AND HEROES")
@@ -177,6 +188,11 @@ def extra_sections(sim) -> list:
         "no_ward_charges, blocked_cell, out_of_range, no_line_of_sight."
         % (wd["place_range"], wd["sight"], wd["ticks"], wd["max_charges"]))
     L.extend(wilds_text.role_lines(sim))
+    if ms.lane_of:
+        L.extend(["", "MATCH: ASSIGNED LANES",
+                  "- Before the match every hero%s was assigned to one lane; you are told those of your team. An "
+                  "assignment is not a restriction: a hero may leave its lane at any time, for example to help its team, "
+                  "and come back or not. Every hero decides this itself." % (" except the Striders" if ms.striders else "")])
     L.extend(wilds_text.sight_lines(sim))
     if ms.sites:
         cp, bs = c["camps"], c["boss"]

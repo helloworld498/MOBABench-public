@@ -14,7 +14,7 @@ No effect type is tied to a kit id; kits are plain data.
 from __future__ import annotations
 
 from .grid import in_range, line_steps
-from .orders import set_hold
+from .orders import end_cast, set_hold
 from .ruleset import STRUCTURES, effective_stats
 
 
@@ -273,7 +273,7 @@ def apply_resolutions(sim, resolutions, detonations, cast_events, extra=(), grou
             sim.emit("interrupt", seers, unit=vid, ability=v.windup["ability"], cause="stun")
             v.windup = None
             if v.order is not None and v.order["kind"] in ("cast", "attack_once"):
-                set_hold(v)
+                end_cast(v)
 
     # 6. dashes
     if dashes:

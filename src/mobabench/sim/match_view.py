@@ -15,7 +15,8 @@ from .shop import ACTIVE
 
 NOISE = ("cast", "attack_hit", "miss", "projectile", "projectile_blocked")
 PUBLIC_RULES = ("time_cap_ticks", "economy", "levels", "respawn", "base", "recall", "wards",
-                "waves", "minions", "camps", "wilds", "boss", "objectives", "aggressor_ticks", "corpse_ticks", "mechanics")
+                "waves", "minions", "camps", "wilds", "boss", "objectives", "aggressor_ticks", "corpse_ticks", "mechanics",
+                "tower_sides", "after_cast", "ability_panel")
 
 
 def own(sim, u, out) -> None:
@@ -222,6 +223,7 @@ def static(sim, u, out) -> None:
                            "boss": s["boss"], **({"type": s["type"]} if "type" in s else {}),
                            **({"camp": s["camp"]} if "camp" in s else {})} for s in ms.sites],
         **({"striders": dict(ms.striders)} if ms.striders else {}),
+        **({"lane_of": {i: ln for i, ln in ms.lane_of.items() if sim.units[i].team == u.team}} if ms.lane_of else {}),
         "rules": {k: copy.deepcopy(cfg[k]) for k in PUBLIC_RULES if k in cfg
                   and k != ("objectives" if ms.neutrals is None else "boss") and not (k == "camps" and ms.wilds)},
     }

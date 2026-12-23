@@ -165,13 +165,17 @@ class Combat:
             if sim.match.hk is None:
                 cooldown = cooldown * 100 // (100 + a["recovery"])
             else:                       # to the nearest tick
-                cooldown = (200 * cooldown + 100 + a["recovery"]) // (2 * (100 + a["recovery"]))
+                cooldown = self.recovered(cooldown, a["recovery"])
             e = self.effect(u, "after_cast_hit")
             if e is not None:
                 u.m["fx"]["charged"] = sim.tick + e["ticks"]
             if ab["next_attack"] is not None:
                 u.m["fx"]["empowered"] = [ab["id"], sim.tick + ab["next_attack"]["ticks"]]
         return cooldown, windup
+
+    @staticmethod
+    def recovered(cooldown, recovery) -> int:
+        return (200 * cooldown + 100 + recovery) // (2 * (100 + recovery))
 
     def attack_timing(self, sim, u, ab) -> tuple:
         """(cooldown, windup) in ticks a basic attack has now, without starting one."""

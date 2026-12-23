@@ -18,14 +18,14 @@ REFERENCE_SPEED = 250
 VERSIONS = {"m0": "match.json", "m1": "match.m1.json", "m2": "match.m2.json",
             "m3": "match.m3.json", "m3.1": "match.m3_1.json",
             "m3.2": "match.m3_2.json", "m4": "match.m4.json", "m5": "match.m5.json",
-            "m5.1": "match.m5_1.json"}            # match rules by version
-CURRENT = "m5.1"
+            "m5.1": "match.m5_1.json", "m5.2": "match.m5_2.json"}            # match rules by version
+CURRENT = "m5.2"
 LAYERED_MAP = "bastion75"          # the 5v5 map with room for every layer of defences; bastion65 and 85 are for comparison
 # m1 is the first experimental environment. Its rules, kits and items are frozen: a changed number
 # changes this hash. New balance work belongs in a new version. m2 is the
 # baseline of m3; its hash and a recorded match are pinned in tests/match/test_m3.py, and so are those of m3,
 # the baseline of m3.1, of m3.1, the baseline of m3.2 (test_m3_2.py), of m3.2, the baseline of m4 (test_m4.py), of m4, the baseline of m5
-# (test_m5.py), and of m5, the baseline of m5.1 (test_m5_1.py).
+# (test_m5.py), of m5, the baseline of m5.1 (test_m5_1.py), and of m5.1, the baseline of m5.2 (test_m5_2.py).
 FROZEN = {"m1": "358934926a45752085fc34c0adbf7b70af05a4cfe51f1b1febfa6d5ac249e2d8"}
 
 
@@ -90,6 +90,12 @@ def match_ruleset(config_dir=None, match_cfg=None, version=None) -> dict:
                 for ab in kit["abilities"]:
                     ab["range"] = tower_range
         on["tower_aggression"]["protect_range"] = tower_range
+    tower_changes = cfg.pop("tower_changes", None)
+    if tower_changes is not None:       # other durability and damage growth, and no other number
+        if "tower_growth" in on:        # a study may have switched it off
+            on["tower_growth"]["damage"] = tower_changes["growth_damage"]
+        for kid, over in tower_changes["kits"].items():
+            kits[kid].update(over)
     more_items = cfg.pop("more_items", [])
     parts, shop_items = cfg.pop("hero_parts", None), cfg.pop("shop_items", None)
     if parts is not None:

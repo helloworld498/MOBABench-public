@@ -124,7 +124,7 @@ def series_options(args, scenario, ruleset, seat) -> dict:
 
 
 EXPECTED_TICKS = 3900        # mean length of evenly matched scripted m1 matches
-LAYERED_TICKS = {"m3.1": 12500, "m3.2": 17400, "m4": 20000, "m5": 20000, "m5.1": 9200}      # the same on the 5v5 maps with layered defences
+LAYERED_TICKS = {"m3.1": 12500, "m3.2": 17400, "m4": 20000, "m5": 20000, "m5.1": 9200, "m5.2": 10600}      # the same on the 5v5 maps with layered defences
 # scripts that take the model seats in a rehearsal
 STAND_IN = {"west": "pusher", "east": "sieger"}
 

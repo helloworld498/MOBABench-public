@@ -13,7 +13,7 @@ decision.
 **Status: research prototype.**
 
 - The game works: 3v3 encounters, 3v3 and 5v5 lane matches, a live view and replays.
-- The current match rules (m5.1) are new and their numbers are still being tuned.
+- The current match rules (m5.2) are new and their numbers are still being tuned.
 - The first diagnostic built on it **failed its own validity test**. Simple rules
   score as well as or better than the planner that was meant to need tactical
   reasoning ([results](#results)).
@@ -58,10 +58,11 @@ rules as text, without strategic advice.
 | m3.2 | new tower damage and targeting; Brood Nests, Convergence, Warden and Sovereign; Ascension effects; full hero statistics, with a snapshot of enemies last seen |
 | m4 | ten heroes with a passive and four ranked abilities |
 | m5 | one assigned Strider per team with its own item; different kinds of camps and river camps; brush that hides units; more and longer wards |
-| m5.1 (default) | towers reach 4 cells instead of 6.5; a hero goes back to its attack after a cast; every turn lists what the hero's abilities can do now |
+| m5.1 | towers reach 4 cells instead of 6.5; a hero goes back to its attack after a cast; every turn lists what the hero's abilities can do now |
+| m5.2 (default) | lane and core towers have 2000 hit points instead of 3000, and their resistances and damage grow about half as fast |
 
 Earlier versions stay playable with `--rules`, and tests check that recorded
-matches of m1 to m5 still replay exactly.
+matches of m1 to m5.1 still replay exactly.
 
 ## Commands
 

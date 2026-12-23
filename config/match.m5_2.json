@@ -1,0 +1,12 @@
+{
+ "version": "m5.2",
+ "extends": "m5.1",
+ "tower_changes": {
+  "growth_damage": 8,
+  "kits": {
+   "tower_outer": {"hp": 2000, "resist": {"plating": 60, "insulation": 60, "plating_per_minute": 2, "insulation_per_minute": 2}},
+   "tower_inner": {"hp": 2000, "resist": {"plating": 50, "insulation": 50, "plating_per_minute": 1.5, "insulation_per_minute": 1.5}},
+   "tower_base": {"hp": 2000, "resist": {"plating": 40, "insulation": 40, "plating_per_minute": 1.25, "insulation_per_minute": 1.25}}
+  }
+ }
+}

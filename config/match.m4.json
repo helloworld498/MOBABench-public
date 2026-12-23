@@ -1,0 +1,26 @@
+{
+ "version": "m4",
+ "extends": "m3.2",
+ "ranked_heroes": "heroes.m4.json",
+ "mechanics": {
+  "hero_kits": {"rank_levels": [1, 3, 5], "ultimate_levels": [4, 8, 12], "spell_growth_pct": 0},
+  "structure_resistance": {"radius": 6, "damage_taken_pct": 20},
+  "tower_ramp": {"pct_per_hit": 40, "max_bonus_pct": 120, "reset_ticks": 30, "scope": "any_hero"},
+  "tower_aggression": {"protect_range": 6.5, "cancelled_attack": "cooldown_runs"},
+  "tower_growth": {"interval_ticks": 600, "max_steps": 10, "damage": 15},
+  "free_approach": true,
+  "visible_stats": true,
+  "farming": {"mode": "precision"},
+  "resistances": true,
+  "mana": {"max_pct_per_level": 6, "regen_pct_per_level": 3, "base_restore_pct": 10},
+  "shop": {"max_slots": 6, "sell_pct": 70, "crit_luck": "independent"},
+  "minion_growth": {"interval_ticks": 600, "max_steps": 10, "damage_pct": 5, "gold": 1,
+                    "hp": {"minion_melee": 25, "minion_ranged": 15, "minion_siege": 40}},
+  "siege_minions": {"kit": "minion_siege", "first_tick": 1200, "every_waves": 4,
+                    "structure_damage_pct": 200, "gold": 40},
+  "structure_growth": {"interval_ticks": 600, "max_steps": 10},
+  "inhibitor": {"respawn_ticks": 1200},
+  "super_minions": {"kit": "minion_super", "structure_damage_pct": 175, "gold": 60,
+                    "hp_per_step": 60, "interval_ticks": 600, "max_steps": 10}
+ }
+}

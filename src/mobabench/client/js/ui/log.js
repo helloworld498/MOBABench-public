@@ -9,8 +9,15 @@ export function eventLine(ev) {
     case 'order_accepted': return { cls: 'order', text: `${ev.unit}: ${orderText(ev.order)}${ev.order && ev.order.at ? ' @+' + ev.order.at : ''}` };
     case 'order_rejected': return { cls: 'bad', text: `${ev.unit}: REJECTED ${orderText(ev.order)} - ${reasonText(ev.reason)}` };
     case 'cast': return { cls: 'cast', text: `${ev.src} casts ${ev.ability}${ev.target !== undefined ? ' on ' + cellOrId(ev.target) : ''}` };
-    case 'attack_hit': return { cls: 'hit', text: `${ev.src} hits ${ev.dst} with ${ev.item || (ev.added_by ? ev.added_by + ' bonus' : ev.ability)} for ${ev.amount}${ev.damage_type ? ' ' + ev.damage_type : ''}${ev.critical ? ' (critical)' : ''}${ev.hp !== undefined ? ' (' + ev.hp + ' hp left)' : ''}` };
+    case 'attack_hit': return { cls: 'hit', text: `${ev.src} hits ${ev.dst} with ${ev.item || (ev.added_by ? ev.added_by + ' bonus' : ev.ability)} for ${ev.amount}${ev.damage_type ? ' ' + ev.damage_type : ''}${ev.critical ? ' (critical)' : ''}${ev.redirected_from ? ' (taken for ' + ev.redirected_from + ')' : ''}${ev.hp !== undefined ? ' (' + ev.hp + ' hp left)' : ''}` };
     case 'stun': return { cls: 'stun', text: `${ev.dst} stunned by ${ev.src} for ${fmtTime(ev.ticks)}` };
+    case 'root': case 'silence': return { cls: 'stun', text: `${ev.dst} ${ev.type === 'root' ? 'rooted' : 'silenced'} by ${ev.src} for ${fmtTime(ev.ticks)}` };
+    case 'slow': return { cls: 'dim', text: `${ev.dst} slowed${ev.slow_pct ? ' ' + ev.slow_pct + '%' : ''} by ${ev.src}` };
+    case 'displaced': return { cls: 'stun', text: `${ev.unit} is moved by ${ev.src}'s ${ev.ability}` };
+    case 'parry': return { cls: 'aid', text: `${ev.unit} parries ${ev.src}'s ${ev.ability}` };
+    case 'parry_stance': return { cls: 'dim', text: `${ev.unit} is ready to parry` };
+    case 'cleanse': return { cls: 'aid', text: `${ev.src} cleanses ${ev.dst}` };
+    case 'rank_up': return { cls: 'aid', text: `${ev.unit} learns ${ev.ability} rank ${ev.rank}` };
     case 'interrupt': return { cls: 'stun', text: `${ev.unit}'s ${ev.ability} was interrupted` };
     case 'shield': return { cls: 'aid', text: `${ev.src} shields ${ev.dst} for ${ev.amount}` };
     case 'heal': return { cls: 'aid', text: `${ev.src} heals ${ev.dst} for ${ev.amount}` };
@@ -30,7 +37,9 @@ export function eventLine(ev) {
     case 'wave': return { cls: 'dim', text: `Minion wave ${ev.wave} spawns` };
     case 'buy': return { cls: 'aid', text: `${ev.unit} buys ${ev.item}${ev.gold !== undefined ? ' (' + ev.gold + ' gold left)' : ''}` };
     case 'sell': return { cls: 'aid', text: `${ev.unit} sells ${ev.item} for ${ev.received}` };
-    case 'item_used': return { cls: 'cast', text: `${ev.unit} uses ${ev.item} (${fmtTime(ev.ticks)})` };
+    case 'item_used': return { cls: 'cast', text: ev.target ? `${ev.unit} culls ${ev.target} (${ev.item})` : `${ev.unit} uses ${ev.item} (${fmtTime(ev.ticks)})` };
+    case 'camp_cleared': return { cls: 'aid', text: `${ev.team || 'nobody'} clears ${ev.kind} (${ev.camp})` };
+    case 'beacon': return { cls: 'sight', text: `Beacon at ${cellOrId(ev.pos)} (${fmtTime(ev.ticks)})` };
     case 'ward_placed': return { cls: 'sight', text: `${ev.unit} places a ward at ${cellOrId(ev.pos)}` };
     case 'recall': return { cls: 'dim', text: `${ev.unit} recalls to base` };
     case 'respawn': return { cls: 'aid', text: `${ev.unit} respawns` };
@@ -41,7 +50,8 @@ export function eventLine(ev) {
     case 'objective_taken': return { cls: 'obj', text: `${ev.team} takes the ${ev.convergence_variant ? ev.convergence_variant + ' ' : ''}${ev.objective}${ev.buff_ticks ? ' (buff ' + fmtTime(ev.buff_ticks) + ')' : ''}` };
     case 'objective_announced': return { cls: 'obj', text: `${ev.convergence_variant} ${ev.objective} will spawn` };
     case 'objective_despawned': return { cls: 'dim', text: `${ev.objective} was not taken and disappears` };
-    case 'ascension': return { cls: 'obj', text: `${ev.team} achieves Ascension (${(ev.variants || []).join(' + ')})` };
+    case 'ascension': return { cls: 'obj', text: `${ev.team} achieves Ascension${ev.effect ? ' ' + ev.effect.replace('_', ' ') : ''} (${(ev.variants || []).join(' + ')})` };
+    case 'ability_blocked': return { cls: 'aid', text: `${ev.unit} blocks ${ev.src}'s ${ev.ability}` };
     case 'executed': return { cls: 'hit', text: `${ev.src} executes ${ev.dst}` };
     case 'boss_ability': return { cls: 'dim', text: `${ev.unit} uses ${ev.ability}` };
     case 'bounty': return { cls: 'dim', text: `${ev.unit} +${ev.gold} gold${ev.xp ? ', +' + ev.xp + ' xp' : ''} (${ev.source})` };
@@ -71,7 +81,7 @@ export function matchLogFilter(st) {
       case 'death': return hero(ev.unit);
       case 'sighted': case 'reveal': return hero(ev.unit);
       case 'interrupt': return hero(ev.unit) && !(ev.ability === 'attack' && ev.cause === 'order');
-      case 'stun': case 'shield': case 'heal': return hero(ev.dst) || hero(ev.src);
+      case 'stun': case 'root': case 'silence': case 'slow': case 'cleanse': case 'shield': case 'heal': return ev.amount !== 0 && (hero(ev.dst) || hero(ev.src));
       default: return true;
     }
   };
@@ -83,6 +93,8 @@ export class EventLog {
     this.host = host;
     this.opts = opts;
     this.filter = null; // optional predicate (lane matches)
+    this.fmt = fmtTime;
+    this.naming = (text) => text;
     this.rows = [];
     this.cursor = -1;
     this.lastOrder = {};
@@ -113,9 +125,9 @@ export class EventLog {
   row(ev, tag) {
     const line = eventLine(ev);
     const node = el('div', { class: 'log-row ' + line.cls },
-      el('span', { class: 'log-t', text: fmtTime(ev.tick).replace(' s', '') }),
+      el('span', { class: 'log-t', text: this.fmt(ev.tick).replace(' s', '') }),
       tag ? el('span', { class: 'log-tag tag-' + tag.toLowerCase(), text: tag }) : null,
-      el('span', { class: 'log-x', text: line.text }));
+      el('span', { class: 'log-x', text: this.naming(line.text) }));
     if (this.opts.onPick) node.addEventListener('click', () => this.opts.onPick(ev.tick));
     return node;
   }

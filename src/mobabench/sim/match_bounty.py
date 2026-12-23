@@ -84,7 +84,9 @@ class BountyMixin:
         gold = v.m.get("bounty", eco["minion_gold"])
         for h in heroes:
             if h in near or h in paid:
-                self.reward(sim, h, gold // len(paid) if h in paid else 0,
+                e = None if self.wilds is None else self.combat.effect(h, "hunter")
+                part = gold if e is None else gold * e["minion_gold_pct"] // 100
+                self.reward(sim, h, part // len(paid) if h in paid else 0,
                             eco["minion_xp"] // len(near) if h in near else 0, "minion")
 
     def on_deaths(self, sim, fallen) -> None:
@@ -108,6 +110,10 @@ class BountyMixin:
             if "type" in site:
                 self.corpses.append([tick + cfg["corpse_ticks"], v.id])
                 self.neutrals.taken(sim, self, v, k)
+                return
+            if "camp" in site:
+                self.corpses.append([tick + cfg["corpse_ticks"], v.id])
+                self.wilds.fallen(sim, self, v, k, seers)
                 return
             site["unit"] = None
             self.corpses.append([tick + cfg["corpse_ticks"], v.id])
@@ -169,6 +175,7 @@ class BountyMixin:
             sim.emit("death", rest, spec=False, unit=v.id)
         m = v.m
         m["deaths"] += 1
+        m.pop("rune", None)
         if "boons" in m:
             m["boons"] = {}
         self.stats[v.team]["deaths"] += 1

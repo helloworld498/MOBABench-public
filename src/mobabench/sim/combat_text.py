@@ -52,7 +52,7 @@ def damage_lines(ms) -> list:
         "reduces pure damage. A hit deals damage x 100 / (100 + R), where R is the victim's Plating or "
         "Insulation after penetration and never below 0. Kits give both at level 1 and the growth per later "
         "level (resist); fractions of growth count. A kit without resist (%s) has 0 of both."
-        % ("most minions, " + ("camp guards" if ms.neutrals is not None else "neutral guards") if ms.defences.inhibitors else "minions, towers, cores, neutral guards"))
+        % ("most minions, " + ("some camp creatures" if ms.wilds is not None else "camp guards" if ms.neutrals is not None else "neutral guards") if ms.defences.inhibitors else "minions, towers, cores, neutral guards"))
     if any(e["penetration_pct"] for u in ms.struct_ids for ab in ms.kits[u]["abilities"].values() for e in ab["effects"]):
         add("- penetration_pct of a damage effect: that share of the victim's Plating (of its Insulation for energy "
             "damage) does not count for the hit%s." % (", and Breach or Disruption is subtracted from the rest" if c.shop else ""))
@@ -104,7 +104,8 @@ def mana_lines(ms) -> list:
 def shop_lines(ms) -> list:
     s = ms.shop
     items = ms.items
-    parts = [i for i in items if "recipe" not in items[i]]
+    parts = [i for i in items if "recipe" not in items[i] and not items[i].get("unique")]
+    single = [i for i in items if items[i].get("unique")]
     whole = [i for i in items if "recipe" in items[i]]
     return ["- Shop. A hero has %d item slots, shared by components and completed items. Components may be held "
             "several times, each completed item once. A completed item costs its price less the prices of the "
@@ -113,7 +114,9 @@ def shop_lines(ms) -> list:
             "inside its base. Bonus maximum hp keeps your share of hp unchanged. An item's cooldown continues "
             "while it is not held; an effect you activated ends when you sell the item." % (s["max_slots"], s["sell_pct"]),
             "- Components:\n" + "\n".join(_name(i, items) for i in parts),
-            "- Completed items:\n" + "\n".join(_name(i, items) for i in whole)]
+            "- Completed items:\n" + "\n".join(_name(i, items) for i in whole)] + (
+                ["- Items without a recipe that are part of none; a hero holds each once at most:\n" + "\n".join(
+                    _name(i, items) for i in single)] if single else [])
 
 
 def order_lines() -> list:

@@ -67,11 +67,13 @@ class Session:
                  labels: dict, extra: dict | None = None, ruleset: dict | None = None,
                  save_name: str | None = None, seed: int = 0):
         from mobabench.sim import Sim
+        from mobabench.sim.tally import Tally
         self.sid = sid
         self.scenario = scenario
         self.seat = seat
         self.team = seat_team(scenario, seat)
         self.sim = Sim(scenario, ruleset, seed)
+        self.tally = Tally(self.sim)
         self.save_name = save_name
         self.controllers = controllers
         self.labels = labels
@@ -84,7 +86,11 @@ class Session:
 
     # -- views -----------------------------------------------------------
     def frame(self) -> dict:
-        return self.sim.team_frame(self.team) if self.team else self.sim.spectator_frame()
+        frame = self.sim.team_frame(self.team) if self.team else self.sim.spectator_frame()
+        if self.tally.on:                    # for the person at the screen; never part of an observation
+            self.tally.update(self.sim)
+            frame["heroes"] = self.tally.view(self.sim, self.team)
+        return frame
 
     def start_payload(self) -> dict:
         return {

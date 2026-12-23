@@ -39,8 +39,15 @@ EFFECTS = {
         ("reduce_pct", "ticks", "cooldown_ticks"),
         "Activate (use order): energy damage to you is {reduce_pct}% lower for {ticks} ticks. Cooldown "
         "{cooldown_ticks} ticks."),
+    "hunter": (
+        ("damage_pct", "heal_pct", "minion_gold_pct", "cull_base", "cull_per_level", "cull_range", "cooldown_ticks"),
+        "Your hits on neutral units (camp creatures and objectives) deal {damage_pct}% more damage, and you regain "
+        "{heal_pct}% of the damage they deal as hp. You receive {minion_gold_pct}% of the gold of minions. Activate "
+        "(use order with a target): cull a neutral unit your team sees within {cull_range} cells, instantly, for "
+        "{cull_base} pure damage plus {cull_per_level} for each of your levels above 1; nothing raises or reduces this "
+        "number and it heals nothing. Cooldown {cooldown_ticks} ticks."),
 }
-ACTIVE = ("energy_guard",)
+ACTIVE = ("energy_guard", "hunter")
 STATS = {"force": "Force", "flux": "Flux", "tempo": "Tempo", "precision": "Precision",
          "breach": "Breach", "disruption": "Disruption", "plating": "Plating",
          "insulation": "Insulation", "recovery": "Recovery", "max_hp": "maximum hp"}
@@ -58,6 +65,8 @@ def load(raw: list) -> dict:
         for mod in it["mods"]:
             if mod["stat"] not in STATS or not isinstance(mod["add"], int):
                 raise ValueError("item %r: unclear attribute %r" % (it["id"], mod))
+        if it.get("unique") and "recipe" in it:
+            raise ValueError("item %r: completed items are unique anyway" % it["id"])
         words = [", ".join("+%d %s" % (m["add"], STATS[m["stat"]]) for m in it["mods"]) + "."]
         if "effect" in it:
             e = it["effect"] = {**it["effect"], "item": it["id"]}
@@ -90,6 +99,10 @@ def normalize(ms, raw):
         return None, "bad_syntax"
     if item not in ms.items:
         return None, "unknown_item"
+    if raw["kind"] == "use" and ms.items[item].get("effect", {}).get("type") == "hunter":
+        if not isinstance(raw.get("target"), str):
+            return None, "bad_target" if raw.get("target") is not None else "bad_syntax"
+        return {"kind": "use", "item": item, "target": raw["target"]}, None
     return {"kind": raw["kind"], "item": item}, None
 
 
@@ -102,12 +115,16 @@ def check(sim, ms, unit, order):
             return "item_has_no_use"
         if unit.stun_until > sim.tick:
             return "stunned"
-        return "on_cooldown" if m["item_ready"].get(item, 0) > sim.tick else None
+        if m["item_ready"].get(item, 0) > sim.tick:
+            return "on_cooldown"
+        return ms.wilds.check_cull(sim, unit, ms.items[item]["effect"], order["target"]) if "target" in order else None
     if not ms.in_base(unit):
         return "not_in_base"
     if kind == "sell":
         return None if item in m["items"] else "item_not_held"
-    if "recipe" in ms.items[item] and item in m["items"]:
+    if ms.items[item].get("effect", {}).get("type") == "hunter" and ms.striders.get(unit.team) != unit.id:
+        return "not_your_role"
+    if ("recipe" in ms.items[item] or ms.items[item].get("unique")) and item in m["items"]:
         return "already_held"
     price, used = quote(ms.items, m["items"], item)
     if len(m["items"]) - len(used) >= ms.combat.shop["max_slots"]:
@@ -119,6 +136,11 @@ def apply(sim, ms, unit, order) -> None:
     m, item, kind, tick = unit.m, order["item"], order["kind"], sim.tick
     if kind == "use":
         e = ms.items[item]["effect"]
+        if "target" in order:
+            m["item_ready"][item] = tick + e["cooldown_ticks"]
+            ms.wilds.cull(sim, unit, e, order["target"])
+            sim.emit("item_used", sim.seers(unit), unit=unit.id, item=item, target=order["target"])
+            return
         m["fx"]["guard"] = [e["reduce_pct"], tick + e["ticks"]]
         m["item_ready"][item] = tick + e["cooldown_ticks"]
         sim.emit("item_used", sim.seers(unit), unit=unit.id, item=item, ticks=e["ticks"])

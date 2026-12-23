@@ -36,7 +36,8 @@ def build_rules_text(sim) -> str:
     add("")
     add("MAP AND MOVEMENT")
     add("- Cells are [x, y]; [0, 0] is the upper-left corner, x grows right, y grows down. "
-        "'#' is a wall (blocks movement, sight and targeted abilities), '.' is floor.")
+        "'#' is a wall (blocks movement, sight and targeted abilities), '.' is floor." + (" '~' is brush: floor on which units are "
+                                               "hidden (SIGHT, BRUSH AND WARDS)." if sim.grid.covered else ""))
     add("- One living unit per cell. Structures occupy their cell and block movement but "
         "not sight. Units never block sight. A dead unit frees its cell.")
     add("- A moving unit gains its kit's speed_mc as move budget every tick and steps when "
@@ -48,7 +49,10 @@ def build_rules_text(sim) -> str:
         "Units are ignored when planning; the route never avoids danger or enemies. Use "
         "waypoints to choose which way round an obstacle to go.")
     add("- Movement is simultaneous. If several units want one free cell, the one with the "
-        "larger move budget enters; on an exact tie none of them moves. A unit may enter a "
+        "larger move budget enters; on an exact tie " + (
+            "between teams a draw from the match seed, even for both, decides which team enters, and within one team "
+            "the lowest id does" if sim.match is not None and sim.match.cfg.get("cell_ties") == "decided"
+            else "none of them moves") + ". A unit may enter a "
         "cell that its occupant leaves on the same tick, but two units cannot swap cells. "
         "A unit whose next cell is taken waits; after %d blocked ticks it re-plans around "
         "the units its team can currently see, and if the cell it cannot enter is its "
@@ -63,7 +67,8 @@ def build_rules_text(sim) -> str:
         "it touches any wall cell in between, including a wall that only touches the line "
         "at a corner. Sight is symmetric: if A has a line to B, B has one to A.")
     add("- Your team shares vision: you see every cell within the sight radius of, and in "
-        "line of sight from, any of your living units, wards or structures. Enemy units "
+        "line of sight from, any of your living units, wards or structures" + (
+        ", except brush seen from outside" if sim.grid.covered else "") + ". Enemy units "
         "are visible only while they stand on a cell your team sees. Structures and "
         "objective state are always known to both teams.")
     add("- Reveal: when an ability aimed at an enemy unit resolves (hit or parried), the "
@@ -166,5 +171,8 @@ def build_rules_text(sim) -> str:
                             "objective text."))
     add("- Teams are %s and %s. Both follow exactly these rules." % (teams[0], teams[1]))
     from .match_text import extra_sections
+    if sim.match is not None and sim.match.hk is not None:
+        from .kit_text import adapt
+        L = adapt("\n".join(L)).split("\n")
     L.extend(extra_sections(sim))
     return "\n".join(L)

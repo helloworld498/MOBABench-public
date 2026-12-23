@@ -34,6 +34,13 @@ export function fmtTime(tick) {
   return (tick / 10).toFixed(1) + ' s';
 }
 
+/** Match clock: ticks -> "12:34". */
+export function fmtClock(tick) {
+  if (tick === null || tick === undefined || Number.isNaN(tick)) return '-';
+  const s = Math.max(0, Math.floor(tick / 10));
+  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+}
+
 /** A point in match time; ticks before 0 (seeded history) read as "x s before start". */
 export function fmtWhen(tick) {
   if (tick === null || tick === undefined) return 'an unknown time';
@@ -85,7 +92,8 @@ export function orderText(o) {
     case 'cast':
       return 'cast ' + o.ability + (o.target === undefined || o.target === null ? '' : ' on ' + cellText(o.target));
     case 'hold': return 'hold';
-    case 'buy': case 'sell': case 'use': return `${o.kind} ${o.item || '?'}`;
+    case 'level': return 'learn ' + o.ability;
+    case 'buy': case 'sell': case 'use': return `${o.kind} ${o.item || '?'}${o.target ? ' on ' + o.target : ''}`;
     case 'recall': return 'recall to base';
     case 'ward': return 'ward at ' + cellText(o.target);
     default: return o.kind ? String(o.kind) : JSON.stringify(o);
@@ -99,6 +107,11 @@ const REASONS = {
   no_seat: 'no seat in this session',
   bad_syntax: 'malformed order',
   not_enough_mana: 'not enough mana',
+  not_learned: 'this ability is not learned yet',
+  no_skill_point: 'no skill point left',
+  level_too_low: 'the next rank needs a higher level',
+  highest_rank: 'already at the highest rank',
+  not_your_role: 'only the Strider of the team can buy this',
   already_held: 'this completed item is already held',
   item_not_held: 'the hero does not hold this item',
   item_has_no_use: 'this item cannot be activated',
@@ -137,6 +150,13 @@ export function debounce(fn, ms) {
     t = setTimeout(() => fn(...args), ms);
   };
 }
+
+/** A kit number that may be a list of one value per rank; without a rank known, the first. */
+export const atRank = (v, rank) => (Array.isArray(v) ? v[Math.max(0, Math.min(v.length, rank || 1) - 1)] : v);
+/** Rank of a unit's ability: its own team's from `ranks`, an enemy's as last seen in use. */
+export const rankOf = (u, id) => (u.ranks ? u.ranks[id] || 0 : ((u.known_cooldowns || {})[id] || {}).rank || 0);
+/** "8 / 7 / 6 s" for a number per rank, "8 s" for one. */
+export const fmtRanks = (v, f = String) => (Array.isArray(v) ? v.map(f).join(' / ') : f(v));
 
 export const titleCase = (s) => (s ? String(s).charAt(0).toUpperCase() + String(s).slice(1) : '');
 

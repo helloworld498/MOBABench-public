@@ -1,0 +1,32 @@
+{
+ "leash_range": 6,
+ "growth": {"interval_ticks": 600, "max_steps": 12, "hp_pct": 10, "damage_pct": 6, "gold_pct": 4, "xp_pct": 4},
+ "clear_heal": {"max_hp_pct": 8, "max_mana_pct": 8},
+ "cull_lock_ticks": 300,
+ "camps": {
+  "boulderback": {"units": ["boulderback"], "gold": 50, "xp": 48, "first_spawn_tick": 200, "respawn_ticks": 750},
+  "gnawers": {"units": ["gnawer", "gnawer", "gnawer"], "gold": 16, "xp": 15, "first_spawn_tick": 200, "respawn_ticks": 750},
+  "slasher": {"units": ["slasher"], "gold": 45, "xp": 44, "first_spawn_tick": 200, "respawn_ticks": 750},
+  "runehorn": {"units": ["runehorn"], "gold": 42, "xp": 42, "first_spawn_tick": 200, "respawn_ticks": 750,
+               "buff": {"force": 10, "flux": 20, "recovery": 10, "ticks": 600}},
+  "skitter": {"units": ["skitter"], "gold": 40, "xp": 35, "first_spawn_tick": 600, "respawn_ticks": 900,
+              "beacon": {"sight": 7, "ticks": 600}}
+ },
+ "kits": [
+  {"id": "boulderback", "name": "Boulderback", "role": "neutral", "shape": "claw", "hp": 720, "speed_mc": 200, "sight": 6,
+   "resist": {"plating": 20, "insulation": 20},
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 15, "needs_los": true, "effects": [{"type": "damage", "amount": 45}]}]},
+  {"id": "gnawer", "name": "Gnawer", "role": "neutral", "shape": "claw", "hp": 190, "speed_mc": 280, "sight": 6,
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 10, "needs_los": true, "effects": [{"type": "damage", "amount": 13}]}]},
+  {"id": "slasher", "name": "Slasher", "role": "neutral", "shape": "claw", "hp": 420, "speed_mc": 340, "sight": 6,
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 1.5, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 60}]}]},
+  {"id": "runehorn", "name": "Runehorn", "role": "neutral", "shape": "claw", "hp": 560, "speed_mc": 250, "sight": 6,
+   "abilities": [{"id": "attack", "basic": true, "target": "enemy", "range": 4, "windup_ticks": 0, "lock_ticks": 0,
+                  "cooldown_ticks": 12, "needs_los": true, "effects": [{"type": "damage", "amount": 38, "damage_type": "energy"}]}]},
+  {"id": "skitter", "name": "Skitter", "role": "neutral", "shape": "claw", "hp": 480, "speed_mc": 130, "sight": 4,
+   "resist": {"plating": 30, "insulation": 30}, "abilities": []}
+ ]
+}

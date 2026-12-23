@@ -13,11 +13,12 @@ from pathlib import Path
 
 MEMORY_CAP_CHARS = 1500
 _KEEP_EVENTS = ("cast", "attack_hit", "stun", "interrupt", "shield", "heal", "death",
-                "sighted", "lost_sight", "objective_owner", "target_lost", "end")
+                "sighted", "lost_sight", "objective_owner", "target_lost", "end",
+                "root", "silence", "displaced", "parry", "cleanse")        # the second line: ranked hero kits
 # Lane matches run for minutes: these few events carry the story of the whole match.
 _MATCH_EVENTS = ("structure_destroyed", "structure_restored", "objective_announced", "objective_spawned", "objective_taken",
                  "objective_despawned", "ascension", "respawn", "end")
-_OWN_EVENTS = ("buy", "sell", "level_up", "recall")
+_OWN_EVENTS = ("buy", "sell", "level_up", "rank_up", "recall")
 
 
 class MemoryStore:

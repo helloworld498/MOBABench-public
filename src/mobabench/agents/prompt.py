@@ -136,7 +136,7 @@ MATCH_DATA = ("lanes", "bases", "guards", "neutral_sites")
 # Labels in the kit files that name an intended use; a player is given numbers and effects only.
 KIT_LABELS = ("role", "shape")
 # Orders that exist only under some match rules, each listed after the order it resembles.
-OPTIONAL_KINDS = (("attack_once", "attack"), ("sell", "buy"), ("use", "sell"))
+OPTIONAL_KINDS = (("attack_once", "attack"), ("sell", "buy"), ("use", "sell"), ("level", "cast"))
 
 
 def can_send(static: dict) -> bool:
@@ -177,6 +177,11 @@ def system_prompt(static: dict, mode: str, answer_format: str | None = None) -> 
         if "sell" in static["order_syntax"]:
             fmt = fmt.replace('"buy", ', '"buy", "sell", "use", ', 1).replace(
                 "(item id, for buy)", "(item id, for buy, sell or use)", 1)
+        if "target" in static["order_syntax"].get("use", ()):
+            fmt = fmt.replace("a unit-targeted cast)", "a unit-targeted cast, or for use of an item with a target)", 1)
+        if "level" in static["order_syntax"]:
+            fmt = fmt.replace('"cast", ', '"cast", "level", ', 1).replace(
+                "(ability id, for cast)", "(ability id, for cast or level)", 1)
         if not can_send(static):
             fmt = fmt.replace(_MESSAGE_LINE, "")
     fmt = answer_format or fmt
@@ -204,7 +209,7 @@ def board_text(static: dict, obs: dict) -> str:
     rows = static["map"]["rows"]
     w, h = static["map"]["w"], static["map"]["h"]
     seen = _bits(obs.get("visible_cells", ""), w * h)
-    grid = [[("#" if rows[y][x] == "#" else ("." if seen[y * w + x] else ":")) for x in range(w)]
+    grid = [[("#" if rows[y][x] == "#" else (rows[y][x] if seen[y * w + x] else ":")) for x in range(w)]
             for y in range(h)]
     for obj in obs.get("objectives", []):
         for x, y in obj.get("cells", []):
@@ -245,7 +250,8 @@ def board_text(static: dict, obs: dict) -> str:
                   else "o objective cell, T structure, ")
     if any(s["type"] == "inhibitor" for s in obs.get("structures", [])):
         marks_text = marks_text.replace("enemy tower/core, ", "enemy tower/core, L your inhibitor, l enemy inhibitor, ")
-    key = "# wall, . floor your team sees now, : floor not seen now, " + marks_text + ", ".join(legend)
+    brush = "~ brush your team sees now, " if any("~" in row for row in rows) else ""
+    key = "# wall, . floor your team sees now, " + brush + ": floor not seen now, " + marks_text + ", ".join(legend)
     return "\n".join(lines) + "\n" + key
 
 
@@ -264,6 +270,12 @@ def user_prompt(static: dict, obs: dict, notes: str | None = None, memory: str |
     head = f"You control unit {you} on the {team} team. {static['objective_text']}"
     if static.get("match"):
         head += f" Your spawn cell is {json.dumps(static['match']['spawn'])}."
+        strider = static["match"].get("striders", {}).get(team)
+        if strider == you:
+            head += (" You are your team's Strider, its only one: you are assigned to the wilds (camps, river creatures, "
+                     "objectives) instead of a lane.")
+        elif strider:
+            head += f" Your team's Strider is {strider}; you are assigned to the lanes, not to the wilds."
     if mode == "interactive" and can_send(static):
         head += " You may send short messages to teammates."
     parts = [head]
@@ -302,8 +314,12 @@ def to_engine_action(parsed: dict) -> dict:
             target = item.get("target_unit") if item.get("target_unit") is not None else item.get("target_cell")
             if target is not None:
                 order["target"] = target
+        elif item.get("kind") == "level":
+            order["ability"] = item.get("ability")
         elif item.get("kind") in ("buy", "sell", "use"):
             order["item"] = item.get("item")
+            if item["kind"] == "use" and item.get("target_unit") is not None:       # read by items with a target only
+                order["target"] = item["target_unit"]
         elif item.get("kind") == "ward":
             order["target"] = item.get("target_cell")
         orders.append(order)

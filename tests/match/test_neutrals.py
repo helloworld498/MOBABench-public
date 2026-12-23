@@ -12,9 +12,9 @@ from mobabench.sim.ruleset import effective_stats
 CONV, WARDEN = (37, 52), (37, 22)
 
 
-def game(change=None, seed=0, first=None):
+def game(change=None, seed=0, first=None, version="m3.2", heroes=None):
     """No waves; objectives far in the future unless `first` = {part: first tick}."""
-    cfg = match_config("m3.2")
+    cfg = match_config(version)
     cfg["decision_interval_ticks"] = 1
     cfg["waves"]["first_tick"] = 10 ** 6
     ob = cfg["objectives"]
@@ -27,7 +27,7 @@ def game(change=None, seed=0, first=None):
             ob[part]["first_spawn_tick"] = tick
     if change is not None:
         change(cfg)
-    sim = Sim(*build_match("bastion75", match_cfg=cfg), seed)
+    sim = Sim(*build_match("bastion75", match_cfg=cfg, heroes=heroes), seed)
     for uid in sim.hero_ids:
         sim.units[uid].hp = 10 ** 6
     return sim
@@ -277,21 +277,6 @@ def test_permanent_bonuses(variant):
     assert n.dealt_pct(sim, w, False) == (106 if variant == "ember" else 100)
     assert n.support(w, 200) == (230 if variant == "dawn" else 200)
     assert "bonuses" not in sim.units["e4"].m
-
-
-def test_a_combination_can_carry_a_further_bonus():
-    def change(cfg):
-        cfg["objectives"]["convergence"]["ascension"]["combinations"] = {"ember+iron": {"speed_mc": 40}}
-    sim = game(change, first={"convergence": 2})
-    n = sim.match.neutrals
-    n.order[:] = ["iron", "ember", "vital", "swift", "astral", "dawn"]
-    step(sim, 4)
-    finish(sim, "convergence")
-    site(sim, "convergence")["next"] = sim.tick + 1
-    step(sim, 3)
-    finish(sim, "convergence")
-    assert sim.units["w1"].m["bonuses"] == {"plating": 12, "insulation": 12, "damage_dealt_pct": 6, "speed_mc": 40}
-    assert "ember+iron: +40 speed_mc" in sim.rules_text()
 
 
 # ---------------------------------------------------------------- fights

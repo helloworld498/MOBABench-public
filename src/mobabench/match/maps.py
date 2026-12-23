@@ -69,7 +69,27 @@ def bastion(n: int) -> dict:
             "spawns": [[3, m], [3, m - 1], [3, m + 1], [3, m - 2], [3, m + 2]], "lanes": lanes, "links": links,
             "camps": [[x(.68), y(-.52)], [x(.68), y(-.30)], [x(.68), y(.30)], [x(.68), y(.52)]],
             "pits": [[m, y(-.41), 2], [m, y(.41), 2]], "warden": [m, y(-.41)],
-            "convergence": [m, y(.41)], "nests": [[m, y(-.52)], [m - 4, y(-.30)], [m + 4, y(-.30)]]}
+            "convergence": [m, y(.41)], "nests": [[m, y(-.52)], [m - 4, y(-.30)], [m + 4, y(-.30)]],
+            "wilds": wilds(m, x, y)}
+
+
+def wilds(m, x, y) -> dict:
+    """What rules with `wilds` add to the layout (west half; mirrored like everything else): rectangles of brush
+    [x0, y0, x1, y1], the kinds of the four camps of a side in their order, and the two river camps with the
+    cells between which their creature walks. A rectangle may open rock beside a lane."""
+    brush = []
+    for s in (-1, 1):
+        def box(x0, x1, a, b):
+            brush.append([x0, min(m + s * a, m + s * b), x1, max(m + s * a, m + s * b)])
+        lane, camps = abs(y(.81) - m), abs(y(.52) - m)
+        box(m - 1, m, 4, 5)                                     # river beside the middle lane
+        box(m - 1, m, lane - 5, lane - 3)                       # river beside a side lane
+        box(m - 7, m - 4, lane + 2, lane + 3)                   # alcove of a side lane
+        box(x(.56) - 1, x(.56) + 1, camps + 4, camps + 6)       # way from the camps to a side lane
+        box(x(.56) - 1, x(.56) + 1, 7, 8)                       # way from the camps to the middle lane
+        box(m - 6, m - 4, camps - 1, camps + 1)                 # beside the objective of that half
+    return {"brush": brush, "camps": ["gnawers", "boulderback", "runehorn", "slasher"],
+            "river": [{"pos": [m, m + 8 * s], "patrol": [[m, m + 6 * s], [m, m + 10 * s]]} for s in (-1, 1)]}
 
 
 def walk4(a, b) -> list:
@@ -165,6 +185,9 @@ def build_map(name: str) -> dict:
     }
     if "convergence" in spec:         # sites of the objectives in rules with `objectives`
         out.update(convergence=spec["convergence"], nests=spec["nests"])
+    if "wilds" in spec:               # used by rules with `wilds` only
+        west = spec["wilds"]["brush"]
+        out["wilds"] = {**spec["wilds"], "brush": west + [[w - 1 - x1, y0, w - 1 - x0, y1] for x0, y0, x1, y1 in west]}
     if "inhibitor" in spec:
         out["inhibitors"] = sided(lambda f: f(spec["inhibitor"]))
         out["core_towers"] = sided(lambda f: [f(c) for c in spec["core_towers"]])

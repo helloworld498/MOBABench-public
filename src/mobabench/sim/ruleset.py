@@ -11,7 +11,11 @@ import json
 import os
 from pathlib import Path
 
-ENGINE_VERSION = "0.6.0"           # newest rules this code runs (any of TOWER_MECHANICS, or `match.objectives`)
+from . import kit_data
+
+ENGINE_VERSION = "0.8.0"           # newest rules this code runs: `match.wilds`
+KITS_ENGINE_VERSION = "0.7.0"      # rules with `mechanics.hero_kits`
+OBJECTIVE_ENGINE_VERSION = "0.6.0" # rules with any of TOWER_MECHANICS, or `match.objectives`
 DEFENCE_ENGINE_VERSION = "0.5.0"   # rules with any of DEFENCE_MECHANICS
 COMBAT_ENGINE_VERSION = "0.4.0"    # rules with any of COMBAT_MECHANICS
 FARMING_ENGINE_VERSION = "0.3.0"   # rules with `mechanics.farming`
@@ -74,11 +78,13 @@ def engine_version_for(rules: dict) -> str:
     match = rules.get("match")
     if not isinstance(match, dict) or "mechanics" not in match:
         return BASE_ENGINE_VERSION
-    if match.get("objectives"):
-        return ENGINE_VERSION
     on = match["mechanics"] or {}
-    if any(on.get(name) for name in TOWER_MECHANICS):
+    if match.get("wilds"):
         return ENGINE_VERSION
+    if on.get("hero_kits"):
+        return KITS_ENGINE_VERSION
+    if match.get("objectives") or any(on.get(name) for name in TOWER_MECHANICS):
+        return OBJECTIVE_ENGINE_VERSION
     if any(on.get(name) for name in DEFENCE_MECHANICS):
         return DEFENCE_ENGINE_VERSION
     if any(on.get(name) for name in COMBAT_MECHANICS):
@@ -196,6 +202,7 @@ def _compile_ability(ab: dict) -> dict:
     return {
         "id": ab["id"],
         "basic": bool(ab.get("basic", False)),
+        "ultimate": bool(ab.get("ultimate", False)),    # read by ascension.py only
         "target": target,
         "r2": _r2(ab.get("range", 0)),
         "windup": int(ab.get("windup_ticks", 0)),
@@ -224,8 +231,10 @@ def compile_kits(ruleset: dict) -> dict:
         abilities = {}
         order = []
         basic = None
+        ranked = kit_data.is_ranked(kit)
+        ranks = kit_data.compile_ranks(kid, kit) if ranked else {}
         for ab in kit.get("abilities", []):
-            c = _compile_ability(ab)
+            c = ranks[ab["id"]][0] if ab["id"] in ranks else _compile_ability(ab)
             if c["id"] in abilities:
                 raise ValueError("kit %r: duplicate ability %r" % (kid, c["id"]))
             abilities[c["id"]] = c
@@ -248,6 +257,8 @@ def compile_kits(ruleset: dict) -> dict:
                 name + growth: round(kit["resist"].get(name + growth, 0) * 10)
                 for name in ("plating", "insulation") for growth in ("", "_per_level", "_per_minute")},
         }
+        if ranked:
+            out[kid].update(ranks=ranks, passive=kit_data.compile_passive(kid, kit["passive"]))
     return out
 
 
@@ -272,6 +283,8 @@ def effective_stats(unit, kit: dict, tick: int) -> dict:
         wards = m["ward_max"]
         if "haste" in m and m["haste"][1] > tick:       # an item effect (combat.py)
             speed += m["haste"][0]
+        if "quick" in m and m["quick"][1] > tick:       # Ascension (ascension.py)
+            speed += m["quick"][0]
     for mod in unit.mods:
         stat = mod.get("stat")
         add = int(mod.get("add", 0))
@@ -288,6 +301,8 @@ def effective_stats(unit, kit: dict, tick: int) -> dict:
     if m is not None and "bonuses" in m:            # permanent team bonuses (neutrals.py)
         max_hp += max_hp * m["bonuses"].get("max_hp_pct", 0) // 100
         speed += m["bonuses"].get("speed_mc", 0)
+    if m is not None and "kit" in m:                # abilities and passives of ranked kits (kits.py)
+        speed = kit_data.speed(m["kit"], kit, tick, speed)
     if unit.slow_until > tick and unit.slow_pct:
         speed = speed * (100 - unit.slow_pct) // 100
     return {"max_hp": max(1, max_hp), "speed_mc": max(0, speed), "sight2": max(0, sight2),

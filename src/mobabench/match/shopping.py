@@ -12,6 +12,10 @@ BUILDS = {
     "dart": ["severance", "silverline", "flywheel", "bastion_plate", "null_horizon", "voltage"],
     "rasp": ["flywheel", "severance", "bastion_plate", "silverline", "null_horizon", "voltage"],
     "loom": ["eventide", "spellloom", "null_horizon", "voltage", "bastion_plate", "severance"],
+    "thorn": ["bastion_plate", "null_horizon", "flywheel", "severance", "voltage", "silverline"],
+    "bastion": ["bastion_plate", "null_horizon", "spellloom", "voltage", "severance", "flywheel"],
+    "fang": ["flywheel", "severance", "silverline", "bastion_plate", "null_horizon", "voltage"],
+    "reaper": ["severance", "silverline", "flywheel", "bastion_plate", "null_horizon", "voltage"],
     "mend": ["spellloom", "eventide", "null_horizon", "voltage", "bastion_plate", "severance"],
 }
 POLICIES = ("parts", "whole")

@@ -76,13 +76,21 @@ class Captures:
 
     def __init__(self):
         self.done, self.rows, self.first_hit, self.ascension = 0, [], {}, None
+        self.effect = {"id": None, "uses": 0, "active": 0, "seconds": 0, "healed": 0, "shielded": 0,
+                       "damage": 0, "blocked": 0}
+        self.cooldowns = {}
         self.dealt, self.burst, self.deaths = {}, {"executed": 0}, 0
 
     def __call__(self, sim) -> None:
         for ev, _, spectator in sim.events[self.done:]:
             if not spectator:
                 continue
-            kind = ev["type"]
+            kind, name = ev["type"], self.effect["id"]
+            if name is not None:
+                if kind in ("heal", "shield") and ev["ability"] == name:
+                    self.effect[kind + "ed"] += ev["amount"]
+                self.effect["damage"] += ev["amount"] if kind == "attack_hit" and "ascension" in ev else 0
+                self.effect["blocked"] += kind == "ability_blocked"
             if kind == "attack_hit":
                 dst, src = sim.units.get(ev["dst"]), sim.units.get(ev["src"])
                 if dst is not None and src is not None and dst.kind == "neutral" and src.kind == "hero":
@@ -95,6 +103,7 @@ class Captures:
                 self.burst["executed"] += 1
             elif kind == "ascension":
                 self.ascension = [ev["tick"], ev["team"], ev["variants"]]
+                self.effect["id"] = ev["effect"]
             elif kind == "objective_taken" and "." in str(self._unit(sim, ev)):
                 uid = self._unit(sim, ev)
                 by = self.dealt.get(uid, {})
@@ -104,6 +113,23 @@ class Captures:
                                   "contested": other > 0, "stolen": other > by.get(ev["team"], 0),
                                   "variant": ev.get("convergence_variant")})
         self.done = len(sim.events)
+        if self.effect["id"] is not None:
+            self._effect(sim)
+
+    def _effect(self, sim) -> None:
+        """How often the Ascension effect starts, and in which part of the seconds its heroes have it."""
+        asc = sim.match.neutrals.asc
+        if asc.id == "second_wind":
+            self.effect["healed"] = asc.restored
+        for uid in sim.hero_ids:
+            u = sim.units[uid]
+            if asc.has(u) and u.alive:
+                cd = u.m["asc"]["cd"]
+                self.effect["uses"] += cd > self.cooldowns.get(uid, 0)
+                self.cooldowns[uid] = cd
+                if sim.tick % 10 == 0:
+                    self.effect["seconds"] += 1
+                    self.effect["active"] += bool(asc.buffs(sim, u, True))
 
     @staticmethod
     def _unit(sim, ev):
@@ -111,7 +137,7 @@ class Captures:
         return None if site is None or "type" not in site else "%s.%d" % (site["id"], site["n"])
 
     def report(self) -> dict:
-        return {"rows": self.rows, "ascension": self.ascension, "executed": self.burst["executed"],
+        return {"rows": self.rows, "ascension": self.ascension, "effect": self.effect, "executed": self.burst["executed"],
                 "killed_by_objectives": self.deaths}
 
 
@@ -143,6 +169,24 @@ def summary(results) -> dict:
     out["ascension"] = {"matches": len(asc), "first_s": med([a[0] / 10 for _, a in asc]),
                         "won": [sum(r["winner"] == a[1] for r, a in done), len(done)],
                         "first_sovereign_by_the_other_team": [sum(x["team"] != a[1] for _, x, a in first), len(first)]}
+    effects = {}
+    for r, a in asc:
+        x = _seen(r).get("effect") or {}
+        if x.get("id"):
+            e = effects.setdefault(x["id"], {"matches": 0, "won": 0, "decided": 0, "minutes": 0})
+            e["matches"] += 1
+            e["won"] += r["winner"] == a[1]
+            e["decided"] += r["winner"] is not None
+            e["minutes"] += x["seconds"] / 60
+            for k in ("uses", "active", "healed", "shielded", "damage", "blocked"):
+                e[k] = e.get(k, 0) + x[k]
+    for e in effects.values():              # per minute that a hero is alive with it
+        n = max(e["minutes"], 1)
+        e["active_pct"] = round(100 * e.pop("active") / 60 / n)
+        for k in ("uses", "healed", "shielded", "damage", "blocked"):
+            e[k] = round(e[k] / n, 1)
+        e["minutes"] = round(n)
+    out["effects"] = dict(sorted(effects.items()))
     out["executed_per_match"] = round(sum(_seen(r)["executed"] for r in results) / len(results), 1)
     out["killed_by_objectives_per_match"] = round(
         sum(_seen(r)["killed_by_objectives"] for r in results) / len(results), 1)
@@ -160,5 +204,9 @@ def show(s, clock) -> None:
     if a["matches"]:
         print("  ascension in %d matches at %s; that team won %d of %d; first sovereign taken by the other %d of %d" % (
             a["matches"], clock(a["first_s"]), *a["won"], *a["first_sovereign_by_the_other_team"]))
+    for k, e in s["effects"].items():
+        print("  %-14s %d matches, won %d of %d; per hero minute: %.1f uses, active %d%%, healed %.0f, shielded %.0f, "
+              "damage %.0f, blocked %.1f" % (k, e["matches"], e["won"], e["decided"], e["uses"], e["active_pct"],
+                                             e["healed"], e["shielded"], e["damage"], e["blocked"]))
     print("  per match: %.1f executions, %.1f heroes killed by objectives" % (
         s["executed_per_match"], s["killed_by_objectives_per_match"]))

@@ -8,6 +8,7 @@ Nothing here depends on the order of units, except the lowest id as the last tie
 """
 from __future__ import annotations
 
+from . import ascension
 from .combat import roll
 from .grid import in_range
 from .ruleset import STRUCTURES, effective_stats
@@ -41,12 +42,9 @@ def validate(cfg) -> dict:
     if conv is not None:
         if not len(conv["kits"]) == len(conv["gold"]) == len(conv["xp"]) <= len(conv["variants"]):
             raise ValueError("objectives.convergence needs gold and xp for every kit, and enough variants")
-        bonuses = list(conv["variants"].values()) + list(conv["ascension"]["combinations"].values())
-        if any(set(b) - set(BONUSES) for b in bonuses):
+        if any(set(b) - set(BONUSES) for b in conv["variants"].values()):
             raise ValueError("objectives.convergence: known bonuses are %s" % ", ".join(BONUSES))
-        for key in conv["ascension"]["combinations"]:
-            if key.split("+") != sorted(key.split("+")) or set(key.split("+")) - set(conv["variants"]):
-                raise ValueError("a combination lists known variants in alphabetical order: %r" % key)
+        ascension.validate(conv["ascension"]["combinations"], conv["variants"])
     elif "sovereign" in out:
         raise ValueError("a sovereign needs a convergence")
     return out
@@ -66,6 +64,8 @@ class Neutrals:
         self.burning = {}                               # unit id -> [hero id, last tick, next tick]
         self.slowed = {}                                # unit id -> [percent, tick it ends]
         conv = self.cfg.get("convergence")
+        self.asc = ascension.Ascension(
+            ascension.validate(conv["ascension"]["combinations"], conv["variants"]) if conv else {})
         names = sorted(conv["variants"]) if conv else []
         self.order = []                                 # a draw without repeats, fixed by the match seed
         while names:
@@ -194,7 +194,7 @@ class Neutrals:
         if not p["telegraph_ticks"]:
             self.blasts.append({"src": u.id, "ability": p["id"], "center": center, "radius": p["radius"],
                                 "damage": p["damage"], "type": p["damage_type"], "skip": None,
-                                "slow": [p["slow_pct"], p["slow_ticks"]]})
+                                "slow": [p["slow_pct"], p["slow_ticks"]], "spell": True})
             return
         armed = sim.tick + p["telegraph_ticks"]
         sim.fields.append({"id": "f%d" % sim.next_field, "team": NEUTRAL, "src": u.id, "ability": p["id"],
@@ -216,7 +216,7 @@ class Neutrals:
             e = ab["effects"][0]
             self.blasts.append({"src": u.id, "ability": ab["id"], "center": tgt.pos, "radius": heavy["radius"],
                                 "damage": e["amount"] * heavy["damage_pct"] // 100, "type": e["damage_type"],
-                                "skip": tgt.id, "slow": [0, 0]})
+                                "skip": tgt.id, "slow": [0, 0], "spell": False})
 
     def hits(self, sim) -> list:
         """[(victim id, hit)] of this tick's area damage and burns, in the format of effects.py."""
@@ -225,11 +225,12 @@ class Neutrals:
             for uid in sim.order_ids:
                 v = sim.units[uid]
                 if v.alive and v.team != NEUTRAL and v.kind not in STRUCTURES and uid != b["skip"] \
-                        and in_range(b["center"], v.pos, int(b["radius"] * 2)):
+                        and in_range(b["center"], v.pos, int(b["radius"] * 2)) \
+                        and not (b["spell"] and self.asc.guards(sim, v, sim.units[b["src"]], b["ability"])):
                     out.append((uid, (b["src"], b["ability"], b["damage"], None, {
                         "type": b["type"], "power": PLAIN, "crit": False, "basic": False, "added": None})))
                     if b["slow"][0]:
-                        self.slowed[uid] = [b["slow"][0], sim.tick + b["slow"][1]]
+                        self.slowed[uid] = [self.asc.control(sim, v, b["slow"][0]), sim.tick + b["slow"][1]]
                         self._slow(v, sim.tick)
         self.blasts = []
         for uid, burn in sorted(self.burning.items()):
@@ -390,14 +391,14 @@ class Neutrals:
             self.won[team].append(extra["convergence_variant"])
             if s["n"] >= len(part["kits"]):
                 s["next"] = None
-            combo = {}
             if self.ascended is None and len(self.won[team]) >= part["ascension"]["captures"]:
                 self.ascended, s["next"] = team, None
-                combo = part["ascension"]["combinations"].get("+".join(sorted(self.won[team])), {})
                 for x in self.sites:
                     if x["type"] == "sovereign":
                         x["next"] = tick + self.cfg["sovereign"]["after_ascension_ticks"]
-            self._grant(sim, heroes, [part["variants"][extra["convergence_variant"]], combo])
+            self._grant(sim, heroes, part["variants"][extra["convergence_variant"]])
+            if self.ascended == team:
+                self.asc.begin(sim, team, self.won[team])
         elif "buff" in part:
             extra["buff_ticks"] = part["buff"]["ticks"]
             if kind == "warden":
@@ -408,16 +409,16 @@ class Neutrals:
         sim.emit("objective_taken", sim.teams, objective=s["id"], team=team, next_spawn_tick=s["next"], **extra)
         if kind == "convergence" and self.ascended == team and s["next"] is None \
                 and len(self.won[team]) == part["ascension"]["captures"]:
-            sim.emit("ascension", sim.teams, team=team, variants=list(self.won[team]))
+            sim.emit("ascension", sim.teams, team=team, variants=list(self.won[team]),
+                     effect=self.asc.id)
 
-    def _grant(self, sim, heroes, gains) -> None:
+    def _grant(self, sim, heroes, gain) -> None:
         for h in heroes:
             kit = sim.kits[h.kit]
             before = effective_stats(h, kit, sim.tick)["max_hp"]
             have = h.m.setdefault("bonuses", {})
-            for gain in gains:
-                for k, n in gain.items():
-                    have[k] = have.get(k, 0) + n
+            for k, n in gain.items():
+                have[k] = have.get(k, 0) + n
             if h.alive:
                 h.hp += effective_stats(h, kit, sim.tick)["max_hp"] - before
 
@@ -442,4 +443,4 @@ class Neutrals:
 
     def totals(self) -> dict:
         return {"nests": dict(self.brood), "convergence": {t: list(v) for t, v in self.won.items()},
-                "ascension": self.ascended}
+                "ascension": self.ascended, "ascension_effect": self.asc.id}

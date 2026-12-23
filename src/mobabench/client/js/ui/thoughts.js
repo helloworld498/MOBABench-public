@@ -1,6 +1,6 @@
 // What each hero last wrote: its message to the team and its private notes. Observer-only;
 // a hero never sees another hero's notes. Hidden when the record has none (scripted players).
-import { el, clear, fmtTime } from '../util.js';
+import { el, clear, fmtTime, fmtClock } from '../util.js';
 import { teamStyle } from '../theme.js';
 
 export class Thoughts {
@@ -23,7 +23,7 @@ export class Thoughts {
       if (!said) continue;
       this.host.append(el('div', { class: 'thought' },
         el('b', { style: { color: teamStyle(st.teamIndex(st.unitTeam[id])).color }, text: id }),
-        el('span', { class: 'muted', text: ' ' + fmtTime(said.tick) }),
+        el('span', { class: 'muted', text: ' ' + (st.isMatch ? fmtClock : fmtTime)(said.tick) }),
         said.message ? el('div', { class: 'thought-msg', text: `"${said.message}"` }) : null,
         said.notes ? el('div', { class: 'thought-notes', text: said.notes }) : null));
     }

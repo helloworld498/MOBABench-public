@@ -102,4 +102,7 @@ def visible_projectiles(sim, team) -> list:
             else:
                 kind = sim.units[target].kind if isinstance(target, str) else None
                 out[-1]["damage"] = sum(sim.match.combat.strike(e, p["power"], kind)[0] for e in hits)
+    if sim.match is not None and sim.match.hk is not None:
+        from .kit_view import bolts
+        out += bolts(sim, team)
     return out

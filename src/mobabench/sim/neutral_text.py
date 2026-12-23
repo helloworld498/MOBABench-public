@@ -2,6 +2,7 @@
 Generated from the loaded numbers: the mechanical rule and nothing about its use."""
 from __future__ import annotations
 
+from . import ascension
 from .combat_text import _ordinal
 
 WORDS = {"damage_dealt_pct": "+%d%% damage dealt", "plating": "+%d Plating", "insulation": "+%d Insulation",
@@ -55,8 +56,9 @@ def objective_lines(ms) -> list:
          "is the stronger one) and abilities_in (ticks) of an objective are shown only while your team sees it. If "
          "a unit stands on the site, the objective appears on the nearest free cell."]
     if "convergence" in cfg or "warden" in cfg:
-        L.append("- %s cannot be stunned." % " and ".join(
-            [k.capitalize() for k in ("convergence", "warden", "sovereign") if k in cfg]))
+        L.append("- %s cannot be stunned%s." % (" and ".join(
+            [k.capitalize() for k in ("convergence", "warden", "sovereign") if k in cfg]),
+            "" if ms.hk is None else ", rooted, silenced or moved, but they can be slowed"))
     p = cfg.get("nests")
     if p:
         r = p["reward"]
@@ -71,7 +73,6 @@ def objective_lines(ms) -> list:
     p = cfg.get("convergence")
     if p:
         a = p["ascension"]
-        combos = "; ".join("%s: %s" % (k, _bonus(v)) for k, v in a["combinations"].items())
         L.append("- Convergence: first at tick %d, then %d ticks after each capture (%s in this order).%s It pays %s "
                  "gold to each hero and %s xp, split. Each one has a variant (convergence_variant), drawn at random, never the same twice in "
                  "a match, and announced %d ticks before it appears. Its bonus is permanent and for every hero of the "
@@ -79,10 +80,10 @@ def objective_lines(ms) -> list:
                  % (p["first_spawn_tick"], p["respawn_ticks"], kits(p), _attacks(p), " / ".join(map(str, p["gold"])),
                     " / ".join(map(str, p["xp"])), p["announce_ticks"],
                     "; ".join("%s %s" % (k, _bonus(v)) for k, v in p["variants"].items())))
-        L.append("- Ascension: a team achieves it with its %s captured Convergence.%s After that no Convergence appears "
-                 "any more%s." % (_ordinal(a["captures"]), " Further permanent bonus by the variants it captured: %s." % combos
-                                  if combos else "", ", and %d ticks later the Sovereign appears on the same site"
+        L.append("- Ascension: a team achieves it with its %s captured Convergence. After that no Convergence appears "
+                 "any more%s." % (_ordinal(a["captures"]), ", and %d ticks later the Sovereign appears on the same site"
                                   % cfg["sovereign"]["after_ascension_ticks"] if "sovereign" in cfg else ""))
+        L += ascension.lines(n.asc.combinations, ms.kits if ms.hk is None else ms.hk.kits, ms.hk is not None)
     p = cfg.get("warden")
     if p:
         b, s = p["buff"], p["buff"]["minion_shield"]
@@ -119,7 +120,7 @@ def stats_lines(ms) -> list:
     return ["- Statistics. Every hero you see, of either team, is shown with its current hp, max_hp, mana, level, items, "
             "attributes (Force, Flux, Tempo, Precision, Breach, Disruption, Recovery), plating, insulation, speed_mc, "
             "damage_pct, basic_attack and buffs (temporary effects with ticks_left; for enemies without the effects "
-            "that a cast started, and without ticks_left of a used item)%s. They are the current "
+            "that a cast started, except those of an Ascension, and without ticks_left of a used item)%s. They are the current "
             "values, with level, items and bonuses%s. With the numbers of the kits and the formulas above they give the damage of "
             "every ability. Gold, xp, ward charges, orders and item cooldowns of enemies are never shown."
             % ((", damage_dealt_pct and healing_and_shielding_pct", "; only basic_attack does not contain "

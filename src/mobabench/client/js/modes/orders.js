@@ -1,7 +1,7 @@
 // Order composer for the seat's unit: tools, draft, the per-window queue (timed `at`
 // offsets), the team message and the feedback from the last submission.
 // It never decides whether an order is legal; the server does and its answer is shown.
-import { el, clear, fmtTime, orderText, reasonText, inRange, titleCase, debounce, samePos } from '../util.js';
+import { el, clear, fmtTime, orderText, reasonText, inRange, titleCase, debounce, samePos, atRank, rankOf } from '../util.js';
 
 export class OrderComposer {
   /** deps: { board, preview(path) -> Promise, onCommit(), toast(msg) } */
@@ -10,7 +10,7 @@ export class OrderComposer {
     this.st = null;
     this.obs = null;
     this.enabled = false;
-    this.tool = null; // null | 'move' | 'attack' | 'attack_once' | 'ward' | { cast: abilityId }
+    this.tool = null; // null | 'move' | 'attack' | 'attack_once' | 'ward' | { cast: abilityId } | { use: itemId }
     this.draft = null; // { kind:'move', path, preview }
     this.queue = []; // [{ at, order, preview? }]
     this.feedback = [];
@@ -66,7 +66,8 @@ export class OrderComposer {
     this.hint = '';
     if (tool && tool.cast) {
       const a = this.abilities().find((x) => x.id === tool.cast);
-      if (a && (a.target === 'self' || !a.target)) { this.push({ kind: 'cast', ability: a.id }); return; }
+      const back = ((this.obs.you || {}).recast || {})[tool.cast]; // a second use that takes no target
+      if (a && (a.target === 'self' || !a.target || (back && /Cast again, without a target/.test(a.text || '')))) { this.push({ kind: 'cast', ability: a.id }); return; }
     }
     this.sync();
   }
@@ -141,6 +142,11 @@ export class OrderComposer {
       this.push({ kind: this.tool, target: enemy.id });
       return true;
     }
+    if (this.tool.use) {
+      if (!enemy || enemy.kind !== 'neutral') { this.hint = 'This item needs a visible neutral creature: click one.'; this.sync(); return true; }
+      this.push({ kind: 'use', item: this.tool.use, target: enemy.id });
+      return true;
+    }
     const a = this.abilities().find((x) => x.id === this.tool.cast);
     if (!a) return false;
     if (a.target === 'enemy') {
@@ -206,7 +212,11 @@ export class OrderComposer {
     if ((this.tool === 'attack' || this.tool === 'attack_once') && this.basic()) out.range = { unit: me.id, r: this.basic().range, label: 'attack range ' + this.basic().range };
     if (this.tool && this.tool.cast) {
       const a = this.abilities().find((x) => x.id === this.tool.cast);
-      if (a && a.range) out.range = { unit: me.id, r: a.range, label: `${a.id} range ${a.range}` };
+      if (a && a.range > 0 || Array.isArray(a.range)) out.range = { unit: me.id, r: atRank(a.range, rankOf(me, a.id)), label: `${a.id} range ${atRank(a.range, rankOf(me, a.id))}` };
+    }
+    if (this.tool && this.tool.use) {
+      const r = ((this.st.items[this.tool.use] || {}).effect || {}).cull_range;
+      if (r) out.range = { unit: me.id, r, label: 'cull range ' + r };
     }
     if (this.tool === 'ward') {
       const r = (((this.st.match || {}).rules || {}).wards || {}).place_range || 3;
@@ -223,6 +233,7 @@ export class OrderComposer {
     if (this.tool === 'move') return `Click cells to add waypoints (1-${this.st.maxWaypoints}). Enter or a second click on the last one queues the move.`;
     if (this.tool === 'attack' || this.tool === 'attack_once') return this.st.isMatch ? 'Click a visible enemy: hero, minion, tower, core or neutral camp.' : 'Click a visible enemy.';
     if (this.tool === 'ward') return 'Click a floor cell in range with line of sight to place a ward.';
+    if (this.tool.use) return 'Click a neutral creature in range to cull it.';
     const a = this.abilities().find((x) => x.id === this.tool.cast);
     if (!a) return '';
     return a.target === 'ground' ? `Click a target cell (range ${a.range}).` : `Click ${a.target === 'ally' ? 'an ally' : 'a visible enemy'} (range ${a.range}).`;
@@ -250,6 +261,11 @@ export class OrderComposer {
       const ready = avail[a.id] !== undefined ? avail[a.id] : !cd;
       return toolBtn(titleCase(a.id), String(i + 1), this.tool && this.tool.cast === a.id, () => this.setTool({ cast: a.id }), ready ? 'ready' : cd ? fmtTime(cd) : 'not ready', ready ? '' : 'cooling');
     })));
+    if ((me.can_level || []).length) {
+      host.append(el('div', { class: 'section-label', text: `Skill points: ${me.skill_points}` }));
+      host.append(el('div', { class: 'tools' }, me.can_level.map((id) => toolBtn('+ ' + titleCase(id).replace(/_/g, ' '), '', false,
+        () => { if (!this.full()) this.push({ kind: 'level', ability: id }); }, `rank ${((me.ranks || {})[id] || 0) + 1}`))));
+    }
     host.append(el('div', { class: 'hint' + (this.hint ? ' warn' : ''), text: this.toolHint() }));
 
     host.append(el('div', { class: 'section-label' }, `Queue ${this.queue.length}/${this.st.maxOrders}`, el('span', { class: 'muted', text: ' tick offset 0-' + (this.st.interval - 1) })));
@@ -263,7 +279,7 @@ export class OrderComposer {
       if (bad) warn = 'offsets must increase';
       else if (o.kind === 'cast' && Array.isArray(o.target)) {
         const a = this.abilities().find((x) => x.id === o.ability);
-        if (a && !inRange(me.pos, o.target, a.range)) warn = 'beyond range from here';
+        if (a && a.range !== 'global' && !inRange(me.pos, o.target, atRank(a.range, rankOf(me, a.id)))) warn = 'beyond range from here';
       }
       const at = el('input', { type: 'number', class: 'at', min: 0, max: this.st.interval - 1, value: q.at, disabled: !on, title: 'Tick offset inside this window' });
       at.addEventListener('change', () => { q.at = Math.max(0, Math.min(this.st.interval - 1, Math.round(Number(at.value) || 0))); this.sync(); });

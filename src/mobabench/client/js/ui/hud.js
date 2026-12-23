@@ -1,5 +1,5 @@
 // Top-bar status: simulated clock, deadline, objective state and (lane matches) the score strip.
-import { el, clear, fmtTime } from '../util.js';
+import { el, clear, fmtTime, fmtClock } from '../util.js';
 import { teamStyle } from '../theme.js';
 
 export class Hud {
@@ -11,7 +11,10 @@ export class Hud {
     this.objectives = el('div', { class: 'hud-objectives' });
     this.label = el('span', { class: 'hud-label' });
     this.matchBox = el('div', { class: 'hud-match' });
+    this.board = el('button', { class: 'mini', hidden: true, title: 'Scoreboard: hold Tab to look, tap it to keep it open', onclick: () => this.onScoreboard && this.onScoreboard() },
+      'Scoreboard', el('span', { class: 'keycap', text: 'Tab' }));
     host.append(
+      this.board,
       this.label,
       el('div', { class: 'hud-time' }, this.clock, this.deadline, el('div', { class: 'meter clockbar' }, this.bar)),
       this.matchBox,
@@ -39,7 +42,7 @@ export class Hud {
         el('span', { title: 'Enemy towers destroyed' }, el('small', { text: 'T' }), el('b', { text: sc.towers ?? 0 })),
         sc.inhibitors !== undefined ? el('span', { title: 'Enemy inhibitors destroyed' }, el('small', { text: 'I' }), el('b', { text: sc.inhibitors })) : null,
         el('span', { title: 'Wardens taken' }, el('small', { text: 'W' }), el('b', { text: sc.wardens ?? 0 })),
-        m.captured && m.captured.convergence[team].length ? el('span', { title: 'Convergences: ' + (m.captured.convergence[team].join(', ') || 'none') + (m.captured.ascension === team ? ' (Ascension)' : '') }, el('small', { text: 'C' }), el('b', { text: m.captured.convergence[team].length + (m.captured.ascension === team ? '*' : '') })) : null,
+        m.captured && m.captured.convergence[team].length ? el('span', { title: 'Convergences: ' + (m.captured.convergence[team].join(', ') || 'none') + (m.captured.ascension === team ? ' (Ascension' + (m.captured.ascension_effect ? ': ' + m.captured.ascension_effect.replace('_', ' ') : '') + ')' : '') }, el('small', { text: 'C' }), el('b', { text: m.captured.convergence[team].length + (m.captured.ascension === team ? '*' : '') })) : null,
         m.captured && m.captured.nests[team] ? el('span', { title: 'Brood creatures taken' }, el('small', { text: 'N' }), el('b', { text: m.captured.nests[team] })) : null,
         sc.sovereigns ? el('span', { title: 'Sovereigns taken' }, el('small', { text: 'S' }), el('b', { text: sc.sovereigns })) : null,
         gold !== null ? el('span', { class: 'hud-gold', title: 'Unspent team gold' }, el('b', { text: gold }), el('small', { text: 'g' })) : null,
@@ -55,8 +58,10 @@ export class Hud {
   set(info) {
     const { tick, deadline, st } = info;
     this.label.textContent = info.label || '';
-    this.clock.textContent = tick === undefined || tick === null ? '-' : fmtTime(tick);
-    this.deadline.textContent = deadline ? ' / ' + fmtTime(deadline) : '';
+    const fmt = info.match ? fmtClock : fmtTime;
+    this.board.hidden = !info.match;
+    this.clock.textContent = tick === undefined || tick === null ? '-' : fmt(tick);
+    this.deadline.textContent = deadline ? ' / ' + fmt(deadline) : '';
     this.bar.style.width = deadline && tick !== undefined ? Math.min(100, (tick / deadline) * 100) + '%' : '0%';
     this.setMatch(info.match || null, st, tick);
     const objs = info.objectives || [];

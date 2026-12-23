@@ -4,7 +4,7 @@ plain tactical scenario's rules text is unchanged.
 """
 from __future__ import annotations
 
-from . import combat_text, neutral_text, structure_text, towers
+from . import combat_text, kit_text, neutral_text, structure_text, towers, wilds_text
 from .mechanics import Mechanics, rules_lines
 
 
@@ -91,6 +91,9 @@ def extra_sections(sim) -> list:
         add(line)
     L.extend(combat_text.damage_lines(ms))
     L.extend(combat_text.mana_lines(ms))
+    if ms.hk is not None:
+        L = kit_text.adapt("\n".join(L), kit_text.MATCH_CHANGES).split("\n") + kit_text.section(ms)
+        add = L.append
     add("")
     add("MATCH: ECONOMY AND HEROES")
     add("- Every hero starts with %d gold and gains %d gold every %d ticks, alive or dead. "
@@ -133,6 +136,8 @@ def extra_sections(sim) -> list:
            lv["damage_pct_per_level"], "" if ms.shop else "items, "))
     if ms.neutrals is not None:
         L[-1] = L[-1].replace("bonuses (level, warden buff) add up and multiply", "bonuses (level) multiply")
+    if ms.hk is not None:
+        L[-1] = L[-1].split(" percentage points to damage dealt.")[0] + "% of the kit's number to the damage of its basic attack."
     add("- A dead hero respawns at its spawn cell (or the nearest free cell of its base) %s. "
         "Hero deaths and respawns are announced to both teams; the killer "
         "is named only to teams that saw the death." % towers.respawn_text(c["respawn"]))
@@ -171,6 +176,8 @@ def extra_sections(sim) -> list:
         "most %d (more with some items) and refills only in base. Rejections: "
         "no_ward_charges, blocked_cell, out_of_range, no_line_of_sight."
         % (wd["place_range"], wd["sight"], wd["ticks"], wd["max_charges"]))
+    L.extend(wilds_text.role_lines(sim))
+    L.extend(wilds_text.sight_lines(sim))
     if ms.sites:
         cp, bs = c["camps"], c["boss"]
         add("")
@@ -183,7 +190,10 @@ def extra_sections(sim) -> list:
             "home cell; otherwise it walks home and returns to full hp on arrival. A camp "
             "guard reappears %d ticks after it dies." % (cp["leash_range"], bs["leash_range"],
                                                          cp["respawn_ticks"]))
-        if ms.neutrals is not None:
+        if ms.wilds is not None:
+            L[-1:] = wilds_text.camp_lines(sim)
+            L.extend(neutral_text.objective_lines(ms))
+        elif ms.neutrals is not None:
             L[-1] = L[-1].replace(" (warden: %g)" % bs["leash_range"], "").replace(
                 "- Neutral guards stand on the cells listed in neutral_sites", "- Camp guards stand on the cells "
                 "listed in neutral_sites without a type")
@@ -216,6 +226,12 @@ def extra_sections(sim) -> list:
     if ms.neutrals is not None:
         L = [ln.replace(" (the warden %d and %d)" % (eco["boss_gold"], eco["boss_xp"]), "").replace(
             "A neutral guard pays", "A camp guard pays") for ln in L]
+    if ms.wilds is not None:
+        L = [ln.replace("A camp guard pays %d gold and %d xp" % (eco["camp_gold"], eco["camp_xp"]),
+                        "A camp creature pays the gold and xp of its kind (NEUTRAL UNITS)").replace(
+            "A neutral guard pays %d gold and %d xp (the warden %d and %d)" % (
+                eco["camp_gold"], eco["camp_xp"], eco["boss_gold"], eco["boss_xp"]),
+            "A camp creature pays the gold and xp of its kind (NEUTRAL UNITS)") for ln in L]
     return structure_text.with_inhibitors(ms, L)
 
 

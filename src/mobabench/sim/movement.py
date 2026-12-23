@@ -6,6 +6,7 @@ terrain-only A*; nothing here looks at threats, safety or better targets.
 """
 from __future__ import annotations
 
+from .combat import roll
 from .orders import public_order, set_hold
 from .ruleset import effective_stats
 
@@ -43,18 +44,43 @@ def _next_cell(sim, unit):
     return unit.route[0]
 
 
+def _through(sim, unit, cost) -> tuple:
+    """(cell, cost, steps) to the first cell of the route without a unit, through those that have one; the next
+    cell as usual if there is none."""
+    taken = {sim.units[i].pos for i in sim.order_ids if sim.units[i].alive}
+    total, pos = 0, unit.pos
+    for n, cell in enumerate(unit.route, 1):
+        total, pos = total + sim.grid.step_cost(pos, cell), cell
+        if cell not in taken:
+            return cell, total, n
+    return unit.route[0], cost, 1
+
+
+def _tie(sim, cell, ids) -> str:
+    """Who enters a cell that several units reach equally: a team drawn from the match seed, there the lowest id."""
+    teams = sorted({sim.units[i].team for i in ids})
+    team = teams[roll(sim.seed, sim.tick, "cell:%d,%d" % cell) * len(teams) // 100]
+    return min(i for i in ids if sim.units[i].team == team)
+
+
 def run_movement(sim) -> None:
     tick = sim.tick
     units = sim.units
     grid = sim.grid
     wants = {}   # uid -> (cell, cost, speed)
     occ = {}
+    neutrals = None if sim.match is None else sim.match.neutrals
+    hk = None if sim.match is None else sim.match.hk
+    asc = None if neutrals is None or neutrals.asc.team is None else neutrals.asc
+    steps = {}   # uid -> cells of its route it enters at once (more than one: walking through units)
+    walking = {}
     for uid in sim.order_ids:
         u = units[uid]
         if not u.alive:
             continue
         occ[u.pos] = uid
-        if u.goal is None or u.stun_until > tick or u.windup is not None or u.acted == tick:
+        if u.goal is None or u.stun_until > tick or u.windup is not None or u.acted == tick \
+                or hk is not None and hk.rooted(u, tick):
             u.budget = 0
             continue
         nxt = _next_cell(sim, u)
@@ -65,16 +91,26 @@ def run_movement(sim) -> None:
             u.budget = 0
             continue
         speed = effective_stats(u, sim.kits[u.kit], tick)["speed_mc"]
-        if u.kind == "hero" and sim.match is not None and sim.match.neutrals is not None:
-            speed = sim.match.neutrals.speed(sim, u, nxt, speed)
         cost = grid.step_cost(u.pos, nxt)
+        if u.kind == "hero" and neutrals is not None:
+            speed = neutrals.speed(sim, u, nxt, speed)
+            if asc is not None:
+                walking[uid] = 0
+                if asc.phases(sim, u):
+                    nxt, cost, steps[uid] = _through(sim, u, cost)
+        if hk is not None and u.kind == "hero":
+            speed = hk.pursuit(sim, u, nxt, speed)
         u.budget += speed
         if u.budget >= cost:
             wants[uid] = (nxt, cost, speed)
     if not wants:
+        if asc is not None:
+            asc.walked(sim, walking)
         return
 
     # Contention: the larger accumulated budget enters; an exact tie stops everyone.
+    # With `cell_ties` a tie is decided instead, so that two equally fast units cannot stop each other for good.
+    decide = sim.match is not None and sim.match.cfg.get("cell_ties") == "decided"
     by_cell = {}
     for uid, (cell, _, _) in wants.items():
         by_cell.setdefault(cell, []).append(uid)
@@ -87,6 +123,8 @@ def run_movement(sim) -> None:
         top = [i for i in ids if units[i].budget == best]
         if len(top) == 1:
             ok.add(top[0])
+        elif decide:
+            ok.add(_tie(sim, cell, top))
     # Occupied cells: entering is allowed only if the occupant itself moves away
     # this tick, and never as a swap. Removal to a fixpoint is order independent.
     changed = True
@@ -114,11 +152,16 @@ def run_movement(sim) -> None:
             u.pos = cell
             u.budget = min(u.budget - cost, speed)
             u.blocked = 0
-            u.route.pop(0)
+            del u.route[:steps.get(uid, 1)]
+            if uid in walking:
+                walking[uid] = cost
             if u.order is not None and u.order["kind"] == "move":
                 move_goal(u)
         else:
             u.blocked += 1
+            walking.pop(uid, None)
+    if asc is not None:
+        asc.walked(sim, walking)
     avoid_by_team = {}
     for uid in sorted(wants):
         u = units[uid]

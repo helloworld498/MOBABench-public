@@ -13,6 +13,7 @@ export function normalizeStatic(raw, fallbackKits) {
     const row = map.rows[y] || '';
     for (let x = 0; x < w; x++) if (legend[row[x]] === 'wall' || (!legend[row[x]] && row[x] === '#')) wall[y * w + x] = 1;
   }
+  const brush = map.rows.map((row) => [...row].map((c) => legend[c] === 'brush'));
   const rosters = raw.rosters || {};
   const teams = Object.keys(rosters);
   const unitTeam = {};
@@ -39,9 +40,12 @@ export function normalizeStatic(raw, fallbackKits) {
   st.match = raw.match || null;
   st.isMatch = !!st.match;
   st.items = Object.fromEntries(((st.match && st.match.items) || []).map((it) => [it.id, it]));
+  st.hasRecipes = Object.values(st.items).some((it) => it.recipe);
+  st.isStrider = (id) => Object.values((st.match && st.match.striders) || {}).includes(id);
   st.isHero = (id) => !!unitTeam[id];
   st.bounds = st.isMatch ? openBounds(wall, w, h) : [0, 0, w - 1, h - 1];
   st.isWall = (x, y) => x < 0 || y < 0 || x >= w || y >= h || wall[y * w + x] === 1;
+  st.isBrush = (x, y) => !!(brush[y] && brush[y][x]);
   st.teamIndex = (team) => teams.indexOf(team);
   st.kitOf = (u) => kits[(u && u.kit) || unitKit[u && u.id]] || null;
   st.abilitiesOf = (u) => { const k = st.kitOf(u); return (k && k.abilities) || []; };
@@ -82,6 +86,7 @@ export function sceneFromFrame(frame, st) {
     events: frame.events || [],
     match: frame.match || null,
     thoughts: frame.thoughts || null, // what each hero last wrote, where the record has it
+    heroes: frame.heroes || null, // matches: kills, damage and so on of each hero
     trail: null,
     source: 'frame',
   });

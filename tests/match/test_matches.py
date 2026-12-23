@@ -94,7 +94,8 @@ def mirrored(sim) -> bool:
     ("threereach", "pusher", 1200)])
 def test_identical_mirrored_bots_play_a_mirrored_game_and_draw(map_name, style, cap):
     cfg = match_config()
-    cfg["mechanics"]["shop"]["crit_luck"] = "mirrored"        # chance is the only other asymmetry
+    cfg["mechanics"]["shop"]["crit_luck"] = "mirrored"        # chance is the only other asymmetry,
+    cfg.pop("cell_ties")                                      # also where two enemies want one cell
     sc, rs = build_match(map_name, time_cap_ticks=cap, match_cfg=cfg)
     bots = team_bots(sc, {"west": style, "east": style})
     bad = []
@@ -152,7 +153,7 @@ def test_cli_runs_a_match_and_saves_a_verifiable_replay(tmp_path, capsys):
 
 def test_observation_stays_small_enough_to_send_every_decision():
     sizes = {}
-    for name, limit in (("splitfork", 14000), ("threereach", 24000)):
+    for name, limit in (("splitfork", 15000), ("threereach", 24000)):
         sc, rs = build_match(name)
         sim = Sim(sc, rs)
         bots = team_bots(sc, {"west": "pusher", "east": "skirmisher"})

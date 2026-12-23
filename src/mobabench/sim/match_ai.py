@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from . import towers
 from .grid import in_range
+from .ruleset import effective_stats
 
 RANK = {"minion": 1, "tower": 2, "inhibitor": 2, "core": 2, "hero": 3}
 
@@ -148,8 +149,9 @@ def _neutral(sim, ms, u, seen, leash2) -> None:
         return
     if u.pos == home:
         u.order = None
-        if u.hp < kit["hp"]:
-            u.hp = kit["hp"]
+        full = effective_stats(u, kit, sim.tick)["max_hp"]
+        if u.hp < full:
+            u.hp = full
     elif u.order is None or u.order["kind"] != "move":
         u.order = {"kind": "move", "path": [home], "wp": 0}
         u.blocked = 0
@@ -192,6 +194,9 @@ def drive(sim, ms) -> None:
             site = ms.sites[u.m["site"]]
             if "type" in site:
                 ms.neutrals.drive(sim, ms, u, seen, _attack)
+                continue
+            if "camp" in site:
+                ms.wilds.drive(sim, ms, u, seen, _neutral)
                 continue
             leash = cfg["boss" if site["boss"] else "camps"]["leash_range"]
             _neutral(sim, ms, u, seen, int(leash * 2))

@@ -13,7 +13,7 @@ decision.
 **Status: research prototype.**
 
 - The game works: 3v3 encounters, 3v3 and 5v5 lane matches, a live view and replays.
-- The current match rules (m3.2) are new and their numbers are still being tuned.
+- The current match rules (m5) are new and their numbers are still being tuned.
 - The first diagnostic built on it **failed its own validity test**. Simple rules
   score as well as or better than the planner that was meant to need tactical
   reasoning ([results](#results)).
@@ -36,7 +36,8 @@ This starts a server on your own machine and opens http://127.0.0.1:8765.
 - **Play** an encounter or a lane match as one hero, or watch bots. Orders are
   given while the clock is paused; committing advances one second.
 - **Replay** saved games: scrub, change speed, jump to key moments, and switch
-  between the full view and either team's fog.
+  between the full view and either team's fog. Tab opens the scoreboard; click a hero
+  for its abilities, items and buffs.
 - **Live** shows a match while it is being played (`mb.py match --live`).
 - **Paired replay** shows two worlds that differ in one visible fact, side by side.
 
@@ -54,21 +55,26 @@ rules as text, without strategic advice.
 | m2 | gold for last hits; single attacks |
 | m3 | damage types, mana, an item shop, critical hits, siege minions |
 | m3.1 | layered 5v5 bases, inhibitors that return, super minions, the `bastion` maps |
-| m3.2 (default) | new tower damage and targeting; Brood Nests, Convergence, Warden and Sovereign; full hero statistics, with a snapshot of enemies last seen |
+| m3.2 | new tower damage and targeting; Brood Nests, Convergence, Warden and Sovereign; Ascension effects; full hero statistics, with a snapshot of enemies last seen |
+| m4 | ten heroes with a passive and four ranked abilities |
+| m5 (default) | one assigned Strider per team with its own item; different kinds of camps and river camps; brush that hides units; more and longer wards |
 
 Earlier versions stay playable with `--rules`, and tests check that recorded
-matches of m1 to m3.1 still replay exactly.
+matches of m1 to m4 still replay exactly.
 
 ## Commands
 
 ```
 python scripts/mb.py match --map splitfork --west pusher --east rotator   # 3v3 bots
 python scripts/mb.py match --map bastion75 --live                         # 5v5 on the current map, watch it in the Live tab
+python scripts/mb.py match --map bastion75 --west strider --east strider  # teams that use the Strider
 python scripts/mb.py match --rules m0 --west splitter --east pusher       # earlier rules
 python scripts/mb.py match --map threereach --matrix                      # 5v5, all bot pairings
 python scripts/mb.py defences --contest both --seeds 1                    # 5v5 balance: length, comebacks, objectives
 python scripts/mb.py economy --map threereach                             # income, items and match length
 python scripts/mb.py duels --level 4     # what each item changes for each hero
+python scripts/mb.py kits --help         # what the hero kits do in small scripted scenes
+python scripts/mb.py ascensions --help   # what each Ascension effect is worth in 5v5 fights
 python scripts/mb.py behaviors runs/replays/NAME.json                     # lane tactics and farming skill in a match
 python scripts/mb.py verify              # re-simulate the saved replays and compare hashes
 python scripts/mb.py score runs/batches/test_scripted                     # saved result tables
@@ -130,7 +136,7 @@ deviation from it, and what a rebuilt version would need.
 - The test scenarios are published here and should no longer be treated as held out.
 - The 40-tick rule was found by a reviewer who had access to the test split.
 - People can only play interactively; the one-decision format is for scripts and models.
-- Lane-match bots are simple: they never take jungle camps, for example. Lane
+- Lane-match bots are simple: only the `strider` script takes camps, for example. Lane
   matches cannot be forked from a replay in the browser.
 
 ## Layout

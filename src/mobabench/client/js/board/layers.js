@@ -16,6 +16,28 @@ function makeCanvas(w, h, dpr) {
   return [c, ctx];
 }
 
+/** Brush: a green tint with blades of grass, so that a patch reads as cover at every zoom. */
+function drawBrush(ctx, st, cs) {
+  for (let y = 0; y < st.h; y++) {
+    for (let x = 0; x < st.w; x++) {
+      if (!st.isBrush(x, y)) continue;
+      ctx.fillStyle = 'rgba(62,122,74,0.55)';
+      ctx.fillRect(x * cs, y * cs, cs, cs);
+      ctx.lineWidth = Math.max(1, cs * 0.07);
+      for (let k = 0; k < (cs >= 9 ? 6 : 3); k++) {
+        const px = (x + 0.1 + 0.8 * hash(x, y, 40 + k)) * cs;
+        const py = (y + 0.55 + 0.4 * hash(x, y, 50 + k)) * cs;
+        const lean = (hash(x, y, 60 + k) - 0.5) * cs * 0.3;
+        ctx.strokeStyle = k % 2 ? 'rgba(132,196,120,0.75)' : 'rgba(34,82,48,0.9)';
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + lean, py - cs * 0.45);
+        ctx.stroke();
+      }
+    }
+  }
+}
+
 export function buildTerrain(st, cs, dpr) {
   const [canvas, ctx] = makeCanvas(st.w * cs, st.h * cs, dpr);
   const [fr, fg, fb] = THEME.floor;
@@ -45,6 +67,7 @@ export function buildTerrain(st, cs, dpr) {
     ctx.fillStyle = y % 4 === 0 ? 'rgba(255,255,255,0.065)' : THEME.grid;
     ctx.fillRect(0, Math.round(y * cs) - 0.5, st.w * cs, 1);
   }
+  drawBrush(ctx, st, cs);
   // shadows cast onto the floor south of walls
   const sh = cs * 0.28;
   for (let y = 0; y < st.h; y++) {

@@ -1,9 +1,8 @@
 // LIVE: a replay that is still growing. Polls the server for new frames, stays with the newest
 // one until the viewer scrubs back, and moves on to the next match of a series by itself.
-import { el, clear, fmtTime } from '../util.js';
-import { sceneFromFrame } from '../scene.js';
-import { ReplayMode, laneControllers } from './replay.js';
-import { explanationLine, markersFor, mergedEvents, resultText } from './replaydata.js';
+import { el, clear, fmtClock as fmtTime } from '../util.js';
+import { ReplayMode } from './replay.js';
+import { laneControllers, resultText } from './replaydata.js';
 
 const POLL_MS = 1000;
 const LIST_EVERY = 3; // polls
@@ -89,18 +88,7 @@ export class LiveMode extends ReplayMode {
     if (seq !== this.loadSeq || slot !== this.slots[0] || data.view !== this.view) return; // another match or view meanwhile
     this.info = data;
     const changed = data.frames.length || data.status !== slot.status;
-    if (changed) {
-      const scenes = data.frames.map((f) => sceneFromFrame(f, slot.st));
-      slot.scenes.push(...scenes);
-      Object.assign(slot, { status: data.status, result: data.result, data: { ...slot.data, markers: data.markers } });
-      slot.explanation = (data.explanation || []).map(explanationLine);
-      this.frames[0].board.setTimeline(slot.scenes);
-      this.transport.markers = markersFor(this.slots, null);
-      this.transport.extend(slot.scenes.length);
-      this.log.append(mergedEvents([{ ...slot, scenes }]));
-      this.renderHeads();
-      this.renderExplain();
-    }
+    if (changed) this.append(slot, data);
     this.renderBanner();
   }
 

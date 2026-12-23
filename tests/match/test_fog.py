@@ -12,7 +12,7 @@ ENEMY_HERO_KEYS = {"id", "team", "kit", "kind", "pos", "hp", "max_hp", "shield",
                    "slow", "action", "known_cooldowns", "level", "items", "recall_left", "mana", "max_mana",
                    "plating", "insulation", "energy_reduction"}
 STATISTICS = {"damage_pct", "speed_mc", "attributes", "plating", "insulation", "energy_reduction", "basic_attack",
-              "buffs", "mana", "max_mana", "damage_dealt_pct", "healing_and_shielding_pct", "slow", "max_hp"}
+              "buffs", "marks", "root", "silence", "mana", "max_mana", "damage_dealt_pct", "healing_and_shielding_pct", "slow", "max_hp"}
 REMEMBERED_KEYS = {"id", "kit", "last_seen_pos", "last_seen_tick", "last_seen_hp",
                    "known_cooldowns", "known_dead", "last_seen_level", "last_seen_items", "last_seen_mana",
                    "last_seen_stats"}

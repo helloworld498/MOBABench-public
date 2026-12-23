@@ -3,6 +3,7 @@ it, and as the snapshot kept from the last sighting. Gold, xp, ward charges, ord
 never part of what an enemy gets."""
 from __future__ import annotations
 
+from . import kit_view
 from .ruleset import effective_stats
 
 
@@ -16,6 +17,7 @@ def buffs(sim, u, own=True) -> list:
             out.append({"id": name, "ticks_left": until - tick, **more})
     for name, until in sorted(m.get("boons", {}).items()):
         add(name, until)
+    add("rune", m.get("rune", 0))
     fx, item = m["fx"], lambda kind: (ms.combat.effect(u, kind) or {}).get("item", kind)
     if fx.get("stacks") and ms.combat.effect(u, "stacking_tempo"):
         add(item("stacking_tempo"), fx["stacks"][1], stacks=fx["stacks"][0])
@@ -32,6 +34,10 @@ def buffs(sim, u, own=True) -> list:
         add("next_attack:" + fx["empowered"][0], fx["empowered"][1])
     if ms.neutrals is not None and u.id in ms.neutrals.burning:
         add("burn", ms.neutrals.burning[u.id][1] + 1)
+    if ms.neutrals is not None:
+        out += ms.neutrals.asc.buffs(sim, u, own)
+    if ms.hk is not None:
+        out += kit_view.buffs(sim, u, own)
     return out
 
 
@@ -42,14 +48,20 @@ def extras(sim, u, own=True) -> dict:
     if n is not None:
         out["damage_dealt_pct"] = {"units": n.dealt_pct(sim, u, False), "structures": n.dealt_pct(sim, u, True)}
         out["healing_and_shielding_pct"] = n.support(u, 100)
+        if own:
+            out.update(n.asc.state(sim, u))
     out.update(_field_slow(sim, u))
     return out
 
 
 def _field_slow(sim, u) -> dict:
     """slow and speed_mc of a hero on a slowing field, which takes effect at the start of every tick there."""
-    pct = max((f["slow_pct"] for f in sim.fields if f["slow_pct"] and f["armed"] <= sim.tick < f["expire"]
-               and f["team"] != u.team and u.pos in f["cells"]), default=0)
+    asc = None if sim.match.neutrals is None else sim.match.neutrals.asc
+    around = [f for f in sim.fields if f["slow_pct"] and f["armed"] <= sim.tick < f["expire"]
+              and f["team"] != u.team and u.pos in f["cells"]]
+    pct = max((f["slow_pct"] for f in (asc.felt(sim, u, around) if asc else around)), default=0)
+    if asc:
+        pct = asc.control(sim, u, pct)
     kept = u.slow_pct, u.slow_until
     if not u.alive or pct <= (kept[0] if kept[1] > sim.tick else 0):
         return {}

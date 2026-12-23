@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import statistics
 
+from ..match.kit_play import KitPlay, learn
 from ..match.setup import DEFAULT_HEROES, build_match, load_map, match_config
 from ..sim.engine import Sim
 from ..sim.ruleset import effective_stats
@@ -48,14 +49,31 @@ def equip(sim, uid, level, items) -> None:
     u.m["level"] = level
     u.m["items"] = list(items)
     u.mods = [dict(mod) for i in items for mod in ms.items[i]["mods"]]
+    if ms.hk is not None:                      # skill points as the scripted players spend them
+        slots = [{"id": i, "slot": a[0]["slot"]} for i, a in sim.kits[u.kit]["ranks"].items()]
+        ranks = u.m["kit"]["ranks"]
+        while (can := [i for i in ranks if ms.hk.check_level(sim, u, i) is None]):
+            ranks[learn({"can_level": can, "ranks": ranks}, {"abilities": slots})["ability"]] += 1
     ms.combat.respawned(sim, u)
     u.hp = effective_stats(u, sim.kits[u.kit], 0)["max_hp"]
+
+
+def player(sim, uid) -> KitPlay:
+    """The scripted use of a ranked kit, made once per hero and match."""
+    made = sim.__dict__.setdefault("kit_players", {})
+    if uid not in made:
+        static = sim.static_for(uid)
+        made[uid] = KitPlay(static, static["kits"][sim.units[uid].kit])
+    return made[uid]
 
 
 def orders(sim, uid, foe) -> list:
     """Every ready ability that applies, then the basic attack."""
     me, kit = sim.units[uid], sim.kits[sim.units[uid].kit]
     obs = sim.observe(uid)
+    if sim.match.hk is not None:
+        there = next((e for e in obs["enemies_visible"] if e["id"] == foe), None)
+        return player(sim, uid).window(obs, there) if there else []
     share = me.hp * 100 // obs["you"]["max_hp"]
     out = [{"kind": "use", "item": i} for i, left in obs["you"]["item_cd"].items()
            if not left and "energy_guard" == sim.match.items[i]["effect"]["type"]][:1]

@@ -88,7 +88,7 @@ class TeamBot(LaneBot):
     def fight(self, e) -> list:
         gap = d2(e["pos"], self.pos)
         reach = self.basic["range"]
-        if gap > reach * reach and reach < 3:
+        if gap > reach * reach and reach < 3 and self.play is None:
             for ab in self.abilities:       # close the gap with a dash
                 if (self.obs["available"].get(ab["id"]) and ab["target"] == "ground"
                         and any(x["type"] == "dash" for x in ab["effects"])
@@ -265,7 +265,7 @@ class Punisher(TeamBot):
     def dps(self, kit) -> float:
         """Sustained single-target damage per tick of a kit."""
         return sum(e["amount"] / a["cooldown_ticks"] for a in self.kits[kit]["abilities"]
-                   if a["target"] == "enemy" for e in a["effects"] if e["type"] == "damage")
+                   if a["target"] == "enemy" for e in a.get("effects", ()) if e["type"] == "damage")
 
     def survive(self):
         near = self.open_struct(8)
@@ -396,8 +396,9 @@ def make_player(name: str) -> LaneBot:
 def players() -> dict:
     """Every team baseline, including the wave and farming scripts built on this module."""
     from .farm_bots import FARM_BOTS
+    from .strider_bot import STRIDER_BOTS
     from .wave_bots import WAVE_BOTS
-    return {**BASELINES, **WAVE_BOTS, **FARM_BOTS}
+    return {**BASELINES, **WAVE_BOTS, **FARM_BOTS, **STRIDER_BOTS}
 
 
 def player_names() -> list:

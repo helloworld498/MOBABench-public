@@ -117,12 +117,18 @@ class Combat:
                 out["tempo"] += e["tempo"] * stacks[0]
         if u.m is not None and "bonuses" in u.m:
             out["recovery"] += u.m["bonuses"].get("recovery", 0)
+        if u.m is not None and "rune" in u.m:
+            for k, n in (sim.match.wilds.rune(u, sim.tick) or {}).items():
+                if k in out:
+                    out[k] += n
+        if u.m is not None and "kit" in u.m:
+            sim.match.hk.attributes(sim, u, out)
         out["tempo"] = min(TEMPO_CAP, out["tempo"])
         out["precision"] = min(100, out["precision"])
         return out
 
-    def resistance10(self, sim, u, name) -> int:
-        """Current Plating or Insulation in tenths."""
+    def resistance10(self, sim, u, name, public=False) -> int:
+        """Current Plating or Insulation in tenths; `public`: as enemies read it off the unit."""
         base = sim.kits[u.kit]["resist"]
         out = 0
         if base is not None:
@@ -131,7 +137,13 @@ class Combat:
                 out += base[name + "_per_minute"] * sim.match.mech.hardened(sim.tick)
         if u.m is not None and "bonuses" in u.m:
             out += 10 * u.m["bonuses"].get(name, 0)
-        return out + 10 * sum(m["add"] for m in u.mods if m["stat"] == name)
+        if u.m is not None and "armor" in u.m and u.m["armor"][1] > sim.tick:         # Ascension
+            out += 10 * u.m["armor"][0]
+        out += 10 * sum(m["add"] for m in u.mods if m["stat"] == name)
+        hk = sim.match.hk
+        if hk is None or u.m is None:
+            return out
+        return max(0, out + (hk.resist10(sim, u, name, public) if "kit" in u.m else 0))
 
     # ------------------------------------------------------ starting an ability
     def start(self, sim, u, ab) -> tuple:
@@ -150,7 +162,10 @@ class Combat:
             else:
                 u.m["swing"] = 0
         else:
-            cooldown = cooldown * 100 // (100 + a["recovery"])
+            if sim.match.hk is None:
+                cooldown = cooldown * 100 // (100 + a["recovery"])
+            else:                       # to the nearest tick
+                cooldown = (200 * cooldown + 100 + a["recovery"]) // (2 * (100 + a["recovery"]))
             e = self.effect(u, "after_cast_hit")
             if e is not None:
                 u.m["fx"]["charged"] = sim.tick + e["ticks"]
@@ -167,16 +182,20 @@ class Combat:
     def snapshot(self, sim, u, ab) -> dict:
         """Everything about the user that fixes the numbers of an ability, when its windup ends."""
         a = self.attributes(sim, u)
-        return {"pct": effective_stats(u, sim.kits[u.kit], sim.tick)["damage_pct"],
+        power = {"pct": effective_stats(u, sim.kits[u.kit], sim.tick)["damage_pct"],
                 "force": a["force"], "flux": a["flux"], "breach": a["breach"],
                 "disruption": a["disruption"], **sim.match.mech.tower_bonus(sim, u),
+                **({} if sim.match.neutrals is None else {"cast": sim.tick}),
                 "crit": bool(ab["basic"] and a["precision"]
                              and roll(sim.seed, sim.tick, self.streams[u.id]) < a["precision"])}
+        return power if u.m is None or "kit" not in u.m else sim.match.hk.snapshot(sim, u, ab, power)
 
     @staticmethod
     def amount(base, e, power, bonus=True) -> int:
-        return (base * (power["pct"] if bonus else 100) + e["force_pct"] * power["force"]
-                + e["flux_pct"] * power["flux"]) // 100
+        total = base * (power["pct"] if bonus else 100) + e["force_pct"] * power["force"] + e["flux_pct"] * power["flux"]
+        for name, pct in e.get("scales", ()):           # of ranked kits; Plating is in tenths
+            total += pct * power[name] // (10 if name == "plating" else 1)
+        return total // 100
 
     def strike(self, e, power, target_kind) -> tuple:
         """(amount, critical) of a damage effect on a unit of that kind."""
@@ -206,6 +225,9 @@ class Combat:
             out.append((e["base"] + e["flux_pct"] * power["flux"] // 100, {"item": e["item"]}))
             u.m["item_ready"][e["item"]] = sim.tick + e["cooldown_ticks"]
             del u.m["fx"]["charged"]
+        if sim.match.neutrals is not None:
+            asc = sim.match.neutrals.asc
+            out.append((asc.charge(sim, u, tgt), {"ascension": asc.id}))
         return [hit for hit in out if hit[0] > 0]
 
     def reduce(self, sim, src, v, amount, info, hp_before) -> int:
@@ -260,8 +282,8 @@ class Combat:
         return effective_stats(v, sim.kits[v.kit], sim.tick)["max_hp"]
 
     # ------------------------------------------------------------- views
-    def _tenths(self, sim, u, name):
-        value = self.resistance10(sim, u, name)
+    def _tenths(self, sim, u, name, public=False):
+        value = self.resistance10(sim, u, name, public)
         return value // 10 if value % 10 == 0 else value / 10
 
     def view_resist(self, sim, u, out) -> None:
@@ -278,7 +300,7 @@ class Combat:
             out["mana"], out["max_mana"] = u.m["mana"] // 1000, self.max_mana(sim, u)
         if self.resist:
             for name in ("plating", "insulation"):
-                out[name] = self._tenths(sim, u, name)
+                out[name] = self._tenths(sim, u, name, public=not own)
         if self.shop:
             guard = u.m["fx"].get("guard")
             if guard and guard[1] > tick:
@@ -296,6 +318,8 @@ class Combat:
                 "damage": sum(self.amount(e["amount"], e, power) for e in ab["effects"]
                               if e["type"] == "damage"),
                 "cooldown_ticks": round(cooldown, 2), "windup_ticks": windup}
+            if sim.match.hk is not None:
+                out["basic_attack"]["range"] = sim.match.hk.ability(sim, u, ab)["r2"] / 2
         if not own:
             return
         out["item_cd"] = {i: max(0, u.m["item_ready"].get(i, 0) - tick) for i in u.m["items"]

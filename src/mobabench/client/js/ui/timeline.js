@@ -16,16 +16,20 @@ export class Transport {
     this.ticksPerFrame = 1; // lane-match replays are served every 5 or 10 ticks
     this.markers = [];
     this.last = 0;
+    this.total = 1; // frames there will be; more than n while a long replay is still loading
+    this.fmt = fmtTime;
 
     this.btnPlay = el('button', { class: 'tp-btn primary', title: 'Play / pause (Space)', onclick: () => this.toggle() }, 'Play');
     this.range = el('input', { type: 'range', min: 0, max: 0, step: 1, value: 0, class: 'tp-range', 'aria-label': 'Scrub' });
     this.range.addEventListener('input', () => { this.pause(); this.seek(Number(this.range.value)); });
+    this.above = el('div', { class: 'tp-above' }); // room for something that shares the time axis
     this.marks = el('div', { class: 'tp-marks' });
     this.time = el('div', { class: 'tp-time' });
     this.jumps = el('div', { class: 'tp-jumps' });
     this.speedSel = el('select', { class: 'tp-speed', title: 'Playback speed ([ and ])', onchange: () => this.setSpeed(Number(this.speedSel.value)) },
       SPEEDS.map((s) => el('option', { value: s, selected: s === 1 }, s + 'x')));
     host.append(el('div', { class: 'transport' },
+      this.above,
       el('div', { class: 'tp-buttons' },
         el('button', { class: 'tp-btn', title: 'To start (Home)', onclick: () => { this.pause(); this.seek(0); } }, '|<'),
         el('button', { class: 'tp-btn', title: 'Back one frame (Left)', onclick: () => this.step(-1) }, '<'),
@@ -39,21 +43,23 @@ export class Transport {
     this.refresh();
   }
 
-  setFrames(n, tickOf, ticksPerFrame) {
+  setFrames(n, tickOf, ticksPerFrame, total) {
     this.pause();
     this.n = Math.max(1, n);
+    this.total = Math.max(this.n, total || 0);
     this.tickOf = tickOf || ((i) => i);
     this.ticksPerFrame = Math.max(1, ticksPerFrame || 1);
-    this.range.max = this.n - 1;
+    this.range.max = this.total - 1;
     this.pos = 0;
     this.renderMarkers();
     this.refresh();
   }
 
   /** More frames arrived at the end; the position stays. */
-  extend(n) {
+  extend(n, complete) {
     this.n = Math.max(this.n, n);
-    this.range.max = this.n - 1;
+    this.total = complete ? this.n : Math.max(this.total, this.n);
+    this.range.max = this.total - 1;
     this.renderMarkers();
     this.refresh();
   }
@@ -83,12 +89,12 @@ export class Transport {
       const has = m.tick !== null && m.tick !== undefined;
       const btn = el('button', {
         class: 'tp-jump ' + (m.cls || ''), disabled: !has,
-        title: (m.title || m.label) + (has ? ' at ' + fmtTime(m.tick) : ': did not happen') + (i < 9 ? ` (key ${i + 1})` : ''),
+        title: (m.title || m.label) + (has ? ' at ' + this.fmt(m.tick) : ': did not happen') + (i < 9 ? ` (key ${i + 1})` : ''),
         onclick: () => this.jump(i),
-      }, el('i', { class: 'dot' }), m.label, has ? el('small', { text: fmtTime(m.tick).replace(' s', '') }) : null);
+      }, el('i', { class: 'dot' }), m.label, has ? el('small', { text: this.fmt(m.tick).replace(' s', '') }) : null);
       this.jumps.append(btn);
       if (has && this.n > 1) {
-        this.marks.append(el('i', { class: 'tp-mark ' + (m.cls || ''), title: m.label, style: { left: (this.indexOfTick(m.tick) / (this.n - 1)) * 100 + '%' } }));
+        this.marks.append(el('i', { class: 'tp-mark ' + (m.cls || ''), title: m.label, style: { left: (this.indexOfTick(m.tick) / (this.total - 1)) * 100 + '%' } }));
       }
     });
   }
@@ -129,7 +135,7 @@ export class Transport {
 
   play() {
     if (this.playing || (this.n < 2 && !this.following)) return;
-    if (this.pos >= this.n - 1 && !this.following) this.pos = 0;
+    if (this.pos >= this.total - 1 && !this.following) this.pos = 0;
     this.playing = true;
     this.btnPlay.textContent = 'Pause';
     this.last = performance.now();
@@ -141,7 +147,7 @@ export class Transport {
       const speed = this.following ? Math.max(1, ((this.n - 1 - before) * this.ticksPerFrame) / 10) : this.speed;
       this.pos = Math.min(this.n - 1, before + (dt * 10 * speed) / this.ticksPerFrame);
       if (this.pos !== before) { this.refresh(); this.onChange(this.pos); }
-      if (this.pos >= this.n - 1 && !this.following) { this.pause(); return; }
+      if (this.pos >= this.total - 1 && !this.following) { this.pause(); return; } // short of that it waits for more
       requestAnimationFrame(loop);
     };
     requestAnimationFrame(loop);
@@ -151,6 +157,6 @@ export class Transport {
     const i = Math.floor(this.pos);
     this.range.value = String(i);
     const tick = this.tickOf(Math.min(this.n - 1, i));
-    clear(this.time).append(el('b', { text: fmtTime(tick) }), el('small', { text: ` tick ${tick} / ${this.tickOf(this.n - 1)}` }));
+    clear(this.time).append(el('b', { text: this.fmt(tick) }), el('small', { text: this.total > this.n ? ` of ${this.fmt(this.tickOf(this.n - 1))} loaded` : ` tick ${tick} / ${this.tickOf(this.n - 1)}` }));
   }
 }

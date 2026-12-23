@@ -12,7 +12,8 @@ from .grid import in_range
 KINDS = ("move", "attack", "cast", "hold")
 MATCH_KINDS = ("buy", "recall", "ward")     # legal only in match mode
 SHOP_KINDS = ("sell", "use")                 # legal only with `mechanics.shop`
-INSTANT = ("buy", "ward") + SHOP_KINDS       # applied on delivery, standing order kept
+LEVEL = "level"                              # legal only with `mechanics.hero_kits`
+INSTANT = ("buy", "ward", LEVEL) + SHOP_KINDS       # applied on delivery, standing order kept
 
 
 def sanitize(action):
@@ -40,6 +41,9 @@ def normalize_order(sim, unit, raw):
         return sim.match.normalize(sim, unit, raw)
     if kind in SHOP_KINDS and sim.match is not None and sim.match.shop:
         return sim.match.normalize(sim, unit, raw)
+    hk = None if sim.match is None else sim.match.hk
+    if kind == LEVEL and hk is not None:
+        return hk.normalize_level(sim, unit, raw)
     if kind == "attack_once" and sim.match is not None and sim.match.mech.farming is not None:
         order, reason = normalize_order(sim, unit, {**raw, "kind": "attack"})
         return (None if order is None else {**order, "kind": kind}), reason
@@ -81,6 +85,8 @@ def normalize_order(sim, unit, raw):
         return None, "not_implemented"
     target = raw.get("target")
     mode = ab["target"]
+    if hk is not None and target is None and ab["return_ticks"]:
+        return {"kind": "cast", "ability": aid}, None       # its second use, which has no target
     if mode == "self":
         if target is not None and target != unit.id:
             return None, "bad_target"
@@ -97,6 +103,8 @@ def normalize_order(sim, unit, raw):
     if tgt is None:
         return None, "unknown_target"
     if (mode == "enemy") != (tgt.team != unit.team):
+        return None, "bad_target"
+    if hk is not None and hk.normalize_cast(sim, unit, ab, target):
         return None, "bad_target"
     return {"kind": "cast", "ability": aid, "target": target}, None
 
@@ -154,6 +162,8 @@ def check_order(sim, unit, order):
         return None
     if kind in MATCH_KINDS or kind in SHOP_KINDS:
         return sim.match.check(sim, unit, order)
+    if kind == LEVEL:
+        return sim.match.hk.check_level(sim, unit, order["ability"])
     if kind == "move":
         prev = unit.pos
         for c in order["path"]:
@@ -166,6 +176,9 @@ def check_order(sim, unit, order):
     if kind in ("attack", "attack_once"):
         return _check_enemy(sim, unit, sim.units[order["target"]])
     ab = kit["abilities"][order["ability"]]
+    if sim.match is not None and sim.match.hk is not None:
+        return sim.match.hk.check(sim, unit, sim.match.hk.ability(sim, unit, ab), order.get("target"),
+                                  lambda tgt: _check_enemy(sim, unit, tgt))
     if locked(unit, ab):
         return "level_too_low"
     if unit.ready[ab["id"]] > tick:
@@ -219,6 +232,9 @@ def internal_order(sim, unit, order):
         return {"kind": kind, "ability": kit["basic"], "target": order["target"]}
     ab = kit["abilities"][order["ability"]]
     mode = ab["target"]
+    if sim.match is not None and sim.match.hk is not None and (
+            "target" not in order or ab["return_ticks"] and sim.match.hk.recast(unit, ab["id"], sim.tick)):
+        mode = "self"
     if mode == "self":
         target = None
     elif mode == "ground":
@@ -246,6 +262,8 @@ def public_order(unit) -> dict:
 
 
 def cancel_windup(sim, unit, cause: str) -> None:
+    if unit.order is not None and unit.order["kind"] == "channel":
+        sim.match.hk.stop_channel(sim, unit, cause)
     if unit.windup is None:
         return
     sim.emit("interrupt", sim.seers(unit), unit=unit.id, ability=unit.windup["ability"],

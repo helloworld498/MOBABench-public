@@ -10,7 +10,6 @@ Rules implemented here:
 from __future__ import annotations
 
 from . import hero_stats
-from .grid import in_range
 from .ruleset import effective_stats
 
 
@@ -82,8 +81,8 @@ def update(sim, state_tick: int, initial: bool = False) -> None:
             for uid in sorted(seen - before):
                 u = units[uid]
                 by = "reveal"
-                for sid, cell, sight2, _, _ in sources[t]:
-                    if in_range(cell, u.pos, sight2) and grid.los(cell, u.pos):
+                for sid, _, _, _, sees in sources[t]:
+                    if sees & grid.bit(u.pos):
                         by = sid
                         break
                 sim.emit("sighted", (t,), team=t, unit=uid, by=by)

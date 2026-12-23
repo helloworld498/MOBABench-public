@@ -13,6 +13,7 @@ tie-breaks), so two identical bots on a mirrored map play a mirrored game.
 """
 from __future__ import annotations
 
+from .kit_play import KitPlay, deals_energy, learn, ranked
 from .shopping import Shopper
 
 BUILDS = {
@@ -62,6 +63,7 @@ class LaneBot:
             self.shopper.reset(static, kit)
         self.abilities = [a for a in self.kits[kit]["abilities"] if not a.get("basic")]
         self.basic = next((a for a in self.kits[kit]["abilities"] if a.get("basic")), None)
+        self.play = KitPlay(static, self.kits[kit]) if ranked(self.kits[kit]) else None      # rules with ranks
         cell = static["opening_assignments"].get(unit_id) or list(self.spawn)
         self.home_lane = min(range(len(self.lanes)), key=lambda i: min(
             d2(cell, w) for w in self.lanes[i]))
@@ -94,7 +96,8 @@ class LaneBot:
                            and s.get("alive") and s["type"] == "tower"]
         self.foe_heroes = [e for e in obs["enemies_visible"] if e["alive"]]
         self.escort = [u for u in self.own_minions if d2(u["pos"], self.pos) <= 49]
-        orders = []
+        point = learn(me, self.play.kit) if self.play is not None else None
+        orders = [point] if point is not None else []
         item = self.next_item()
         if item is not None:
             orders.append({"kind": "buy", "item": item})
@@ -129,9 +132,7 @@ class LaneBot:
 
     def energy_near(self) -> bool:
         """Is an enemy hero with an energy ability within seven cells?"""
-        return any(d2(e["pos"], self.pos) <= 49 and any(
-            x.get("damage_type") == "energy" for a in self.kits[e["kit"]]["abilities"] for x in a["effects"])
-            for e in self.foe_heroes)
+        return any(d2(e["pos"], self.pos) <= 49 and deals_energy(self.kits[e["kit"]]) for e in self.foe_heroes)
 
     def ward(self):
         if self.me["wards"] < 1:
@@ -187,6 +188,8 @@ class LaneBot:
             d2(u["pos"], self.pos) <= 9 for u in self.foe_minions)
 
     def escape_dash(self):
+        if self.play is not None:
+            return self.play.escape(self.obs, self.spawn)
         for ab in self.abilities:
             if self.obs["available"].get(ab["id"]) and ab["target"] == "ground" and any(
                     e["type"] == "dash" for e in ab["effects"]):
@@ -198,6 +201,9 @@ class LaneBot:
 
     def support(self):
         """Heal or shield the most hurt allied hero in range (ally-targeted abilities)."""
+        if self.play is not None:
+            out = self.play.aid(self.obs)
+            return out + [dict(o, at=3) for o in self.plan()[:1]] if out else None
         for ab in self.abilities:
             if ab["target"] != "ally" or not self.obs["available"].get(ab["id"]):
                 continue
@@ -212,6 +218,10 @@ class LaneBot:
 
     def strike(self, target_id, target_pos, hero):
         """Orders to fight one unit: a ready ability if it applies, then attack."""
+        if self.play is not None:
+            unit = next((u for u in self.foe_heroes + self.obs["units_other"] if u["id"] == target_id), None)
+            out = self.play.strike(self.obs, unit) if unit is not None else []
+            return out + [{"kind": "attack", "target": target_id, "at": self.play.after(out[0]) if out else 0}]
         out = []
         avail = self.obs["available"]
         dist4 = 4 * d2(target_pos, self.pos)

@@ -9,13 +9,13 @@ from __future__ import annotations
 
 import copy
 
-from . import hero_stats
+from . import hero_stats, kit_view
 from .ruleset import STRUCTURES, effective_stats
 from .shop import ACTIVE
 
 NOISE = ("cast", "attack_hit", "miss", "projectile", "projectile_blocked")
 PUBLIC_RULES = ("time_cap_ticks", "economy", "levels", "respawn", "base", "recall", "wards",
-                "waves", "minions", "camps", "boss", "objectives", "aggressor_ticks", "corpse_ticks", "mechanics")
+                "waves", "minions", "camps", "wilds", "boss", "objectives", "aggressor_ticks", "corpse_ticks", "mechanics")
 
 
 def own(sim, u, out) -> None:
@@ -40,6 +40,8 @@ def own(sim, u, out) -> None:
         sim.match.combat.view(sim, u, out, own=True)
     if sim.match.mech.on.get("visible_stats"):
         out.update(hero_stats.extras(sim, u))
+    if sim.match.hk is not None:
+        kit_view.own(sim, u, out)
     out["respawn_in"] = None if u.alive or m["respawn"] is None else max(0, m["respawn"] - tick)
     o = u.order
     out["recall_left"] = max(0, o["done"] - tick) if o is not None and o["kind"] == "recall" \
@@ -170,6 +172,8 @@ def observation(sim, u, out) -> None:
         other(sim, units[v]) for v in sim.order_ids if units[v].kind != "hero" and units[v].alive
         and (units[v].team == team or v in seen)])
     out["match"] = public_block(sim)
+    if sim.match.wilds is not None:
+        out["match"]["camps"] = sim.match.wilds.view(team, sim.tick)
 
 
 def frame(sim, team, out) -> None:
@@ -184,6 +188,8 @@ def frame(sim, team, out) -> None:
     else:
         block["gold"] = {team: sum(sim.units[i].m["gold"] for i in sim.hero_ids
                                    if sim.units[i].team == team)}
+        if ms.wilds is not None:
+            block["camps"] = ms.wilds.view(team, sim.tick)
     out["match"] = block
 
 
@@ -197,12 +203,14 @@ def static(sim, u, out) -> None:
         extra.append(ms.mech.siege["kit"])
     if ms.mech.super is not None and ms.defences.inhibitors:
         extra.append(ms.mech.super["kit"])
+    if ms.wilds is not None:
+        extra = [k for k in extra if k != "camp"] + [k for s in ms.wilds.sites for k in ms.wilds.kind(s)["units"]]
     if ms.neutrals is not None:
         extra += [k for part in ms.neutrals.cfg.values() for k in part["kits"]]
     for k in extra:
         if k not in used:
             used.append(k)
-    out["kits"] = {k: copy.deepcopy(sim.kits_raw[k]) for k in used}
+    out["kits"] = copy.deepcopy(kit_view.static_kits(sim, {k: sim.kits_raw[k] for k in used}))
     out["match"] = {
         "lanes": [{"id": ln["id"], "path": [list(c) for c in ln["path"]]} for ln in ms.lanes],
         "bases": {t: list(sim.scenario["match"]["bases"][t]["rect"]) for t in sim.teams},
@@ -211,9 +219,11 @@ def static(sim, u, out) -> None:
         "max_item_slots": ms.max_slots,
         "guards": copy.deepcopy(ms.guards),
         "neutral_sites": [{"id": s["id"], "pos": list(s["pos"]), "kit": s["kit"],
-                           "boss": s["boss"], **({"type": s["type"]} if "type" in s else {})} for s in ms.sites],
+                           "boss": s["boss"], **({"type": s["type"]} if "type" in s else {}),
+                           **({"camp": s["camp"]} if "camp" in s else {})} for s in ms.sites],
+        **({"striders": dict(ms.striders)} if ms.striders else {}),
         "rules": {k: copy.deepcopy(cfg[k]) for k in PUBLIC_RULES if k in cfg
-                  and k != ("objectives" if ms.neutrals is None else "boss")},
+                  and k != ("objectives" if ms.neutrals is None else "boss") and not (k == "camps" and ms.wilds)},
     }
     syn = out["order_syntax"]
     hold = syn.pop("hold")
@@ -225,6 +235,12 @@ def static(sim, u, out) -> None:
         syn["sell"] = {"kind": "sell", "item": next(iter(ms.items))}
         syn["use"] = {"kind": "use", "item": next(
             (i for i, it in ms.items.items() if it.get("effect", {}).get("type") in ACTIVE), next(iter(ms.items)))}
+    if ms.wilds is not None:
+        knife = next((i for i, it in ms.items.items() if it.get("effect", {}).get("type") == "hunter"), None)
+        if knife is not None:
+            syn["use"] = {"kind": "use", "item": knife, "target": "id of a neutral unit (for %s only)" % knife}
+    if ms.hk is not None:
+        syn["level"] = {"kind": "level", "ability": next(iter(u.m["kit"]["ranks"]))}
     syn["recall"] = {"kind": "recall"}
     syn["ward"] = {"kind": "ward", "target": list(u.pos)}
     syn["hold"] = hold

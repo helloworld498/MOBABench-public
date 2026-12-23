@@ -59,6 +59,11 @@ def explain(frames: list[dict], result: dict | None, seats: list[str] | None = N
                 tail = " It dies within 4s." if fatal else ""
                 lines.append(f"{_t(tick)}  {ev.get('src')} stuns {dst} with {ev.get('ability')} "
                              f"for {ev.get('ticks', 0) / 10:.1f}s.{tail}")
+        elif kind in ("root", "silence") and (ev.get("dst") in seats or ev.get("src") in seats):
+            lines.append(f"{_t(tick)}  {ev.get('src')} {kind}s {ev.get('dst')} with {ev.get('ability')} "
+                         f"for {ev.get('ticks', 0) / 10:.1f}s.")
+        elif kind == "parry":
+            lines.append(f"{_t(tick)}  {ev.get('unit')} parries {ev.get('src')}'s {ev.get('ability')}.")
         elif kind == "interrupt":
             lines.append(f"{_t(tick)}  {ev.get('unit')}'s {ev.get('ability')} is interrupted.")
         elif kind == "shield" and (ev.get("dst") in deaths or ev.get("dst") in seats or seats):
@@ -128,7 +133,9 @@ def explain_match(frames: list[dict], result: dict | None) -> list[str]:
             lines.append(f"{_t(tick)}  {ev.get('team')} takes the {name}"
                          + (f" (buff for {_t(ev['buff_ticks'])})" if ev.get("buff_ticks") else "") + ".")
         elif kind == "ascension":
-            lines.append(f"{_t(tick)}  {ev.get('team')} achieves Ascension ({' + '.join(ev.get('variants', []))}).")
+            lines.append(f"{_t(tick)}  {ev.get('team')} achieves Ascension"
+                         + (f" {ev['effect'].replace('_', ' ')}" if ev.get("effect") else "")
+                         + f" ({' + '.join(ev.get('variants', []))}).")
         elif kind == "death" and _hero(ev.get("unit", "")):
             killer = ev.get("killer")
             side = "west" if ev["unit"][0] == "e" else "east"

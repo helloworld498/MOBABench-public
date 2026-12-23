@@ -119,7 +119,7 @@ def check_invariants(sim) -> None:
             continue
         assert sim.grid.inside(u.pos), uid
         assert not sim.grid.wall[u.pos[1]][u.pos[0]], "%s stands in a wall" % uid
-        if u.kind not in ("tower", "core"):
+        if u.kind not in ("tower", "core", "inhibitor"):
             assert sim.grid.walkable(u.pos), "%s on a solid cell" % uid
         assert u.pos not in seen, "%s and %s share %r" % (uid, seen.get(u.pos), u.pos)
         seen[u.pos] = uid

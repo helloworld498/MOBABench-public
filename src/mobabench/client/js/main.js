@@ -6,6 +6,8 @@ import { Hud } from './ui/hud.js';
 import { PlayMode } from './modes/play.js';
 import { ReplayMode } from './modes/replay.js';
 import { LiveMode } from './modes/live.js';
+import { Scoreboard } from './ui/scoreboard.js';
+import { HeroWindow } from './ui/herowindow.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -52,9 +54,14 @@ async function boot() {
     for (const part of ['left', 'stage', 'right']) { m[part].hidden = true; $(part).append(m[part]); }
   }
   let current = null;
+  const watched = () => (current && modes[current].scoreboard ? modes[current].scoreboard() : null);
+  app.scoreboard = new Scoreboard(watched);
+  app.heroWindow = new HeroWindow(watched, $('app'));
+  $('right').append(app.heroWindow.root);
+  app.hud.onScoreboard = () => app.scoreboard.toggle();
   app.switchMode = (name, payload) => {
     if (!modes[name]) return;
-    if (current && current !== name) modes[current].leave();
+    if (current && current !== name) { modes[current].leave(); app.scoreboard.hide(); app.heroWindow.hide(); }
     current = name;
     for (const [key, m] of Object.entries(modes)) for (const part of ['left', 'stage', 'right']) m[part].hidden = key !== name;
     $('app').classList.toggle('no-left', name === 'paired');
@@ -76,8 +83,12 @@ async function boot() {
       if (ev.key === 'Escape') ev.target.blur();
       return;
     }
+    if (ev.key === 'Tab' && !ev.shiftKey && (ev.repeat ? app.scoreboard.open : app.scoreboard.down())) { ev.preventDefault(); return; }
+    if (ev.key === 'Escape' && app.scoreboard.open) { app.scoreboard.hide(); return; }
+    if (ev.key === 'Escape' && app.heroWindow.open) { app.heroWindow.hide(); return; }
     if (current && modes[current].key(ev)) ev.preventDefault();
   });
+  document.addEventListener('keyup', (ev) => { if (ev.key === 'Tab') app.scoreboard.up(); });
 
   const wanted = window.location.hash.replace('#', '');
   app.switchMode(modes[wanted] ? wanted : 'play');

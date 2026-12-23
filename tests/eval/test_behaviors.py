@@ -145,7 +145,8 @@ def test_farming_metrics():
 # --------------------------------------------------- scripted players, real matches
 @lru_cache(maxsize=None)
 def match(west, east, map_name="splitfork", cap=2400):
-    return analyse(play(map_name, west, east, cap=cap)[0])
+    """Rules m3.2, for which these scripted players were written."""
+    return analyse(play(map_name, west, east, cap=cap, version="m3.2")[0])
 
 
 def test_the_scripted_freezer_is_found_and_the_plain_farmer_is_not():

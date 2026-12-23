@@ -12,7 +12,25 @@
    "ember": {"damage_dealt_pct": 6}, "iron": {"plating": 12, "insulation": 12}, "vital": {"max_hp_pct": 8},
    "swift": {"speed_mc": 25}, "astral": {"recovery": 10}, "dawn": {"support_pct": 15}
   },
-  "ascension": {"captures": 2, "combinations": {}}
+  "ascension": {"captures": 2, "combinations": {
+   "ember+iron": {"id": "warforged", "resistance": 5, "ticks": 50, "max_stacks": 4, "every_ticks": 10},
+   "ember+vital": {"id": "bloodfire", "heal_pct": 8, "area_heal_pct": 4},
+   "ember+swift": {"id": "wildfire", "speed_mc": 20, "ticks": 40, "max_stacks": 4, "every_ticks": 10},
+   "astral+ember": {"id": "chain_reaction", "cooldown_less_ticks": 8, "internal_cooldown_ticks": 20},
+   "dawn+ember": {"id": "radiance", "damage": 40, "max_hp_pct": 4, "ticks": 50, "recipient_cooldown_ticks": 60},
+   "iron+vital": {"id": "adamant", "calm_ticks": 80, "shield_max_hp_pct": 12},
+   "iron+swift": {"id": "juggernaut", "cells": 8, "control_resist_pct": 20, "resistance": 15, "ticks": 40, "internal_cooldown_ticks": 100},
+   "astral+iron": {"id": "spellguard", "internal_cooldown_ticks": 350},
+   "dawn+iron": {"id": "sanctuary", "resistance": 25, "ticks": 40},
+   "swift+vital": {"id": "second_wind", "regen_pct_x100": 100, "combat_regen_pct_x100": 35, "combat_ticks": 50},
+   "astral+vital": {"id": "lifebloom", "missing_hp_pct": 2, "ultimate_missing_hp_pct": 8, "internal_cooldown_ticks": 20},
+   "dawn+vital": {"id": "resurgence", "support_below_pct": 40, "support_pct": 30, "shield_below_pct": 20, "shield_max_hp_pct": 10,
+                  "shield_ticks": 30, "internal_cooldown_ticks": 600},
+   "astral+swift": {"id": "phase_shift", "speed_mc": 80, "ticks": 20, "internal_cooldown_ticks": 50},
+   "dawn+swift": {"id": "tailwind", "speed_mc": 75, "ticks": 30, "recipient_cooldown_ticks": 50},
+   "astral+dawn": {"id": "divine_circuit", "mana_pct": 5, "cooldown_less_ticks": 10, "shield_max_hp_pct": 4, "shield_ticks": 30,
+                   "internal_cooldown_ticks": 60}
+  }}
  },
  "warden": {
   "kits": ["warden_siege"], "first_spawn_tick": 3600, "respawn_ticks": 1800, "hp_growth": 500, "leash_range": 6,

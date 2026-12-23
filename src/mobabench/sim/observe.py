@@ -9,7 +9,7 @@ from __future__ import annotations
 import copy
 import json
 
-from . import match_view
+from . import kit_view, match_view
 from .orders import locked, public_order
 from .perception import true_seen_by
 from .projectiles import visible_projectiles
@@ -23,8 +23,10 @@ def _target_out(target):
 def _action(sim, u, viewer=None):
     """What the unit is doing. `viewer` is the enemy team looking at it, if any: the
     target is withheld when it is one of the unit's allies that the viewer cannot see."""
-    wd = u.windup
-    if wd is not None:
+    wd, o = u.windup, u.order
+    if o is not None and o["kind"] == "channel":
+        ability, target, left = o["ability"], o["target"], max(0, o["done"] - sim.tick)
+    elif wd is not None:
         ability, target, left = wd["ability"], wd["target"], max(0, wd["done"] - sim.tick)
     else:
         la = u.last_action
@@ -34,12 +36,13 @@ def _action(sim, u, viewer=None):
     if viewer is not None and isinstance(target, str) and target != u.id \
             and sim.units[target].team == u.team and target not in sim.visible[viewer]:
         target = None
-    return {"ability": ability, "target": _target_out(target), "windup_left": left}
+    return {"ability": ability, "target": _target_out(target),
+            "channel_left" if o is not None and o["kind"] == "channel" else "windup_left": left}
 
 
 def _unit_common(sim, u) -> dict:
     tick = sim.tick
-    return {
+    out = {
         "id": u.id, "team": u.team, "kit": u.kit, "pos": list(u.pos),
         "hp": u.hp, "max_hp": effective_stats(u, sim.kits[u.kit], tick)["max_hp"],
         "shield": u.shield if u.shield_until > tick else 0,
@@ -47,6 +50,9 @@ def _unit_common(sim, u) -> dict:
         "stun": max(0, u.stun_until - tick),
         "slow": u.slow_pct if u.slow_until > tick else 0,
     }
+    if sim.match is not None and sim.match.hk is not None and u.kind == "hero":
+        kit_view.status(sim, u, out)
+    return out
 
 
 def _unit_full(sim, u) -> dict:
@@ -72,8 +78,10 @@ def known_cooldowns(sim, team, u) -> dict:
         if ab["basic"]:
             continue
         if aid in seen:
+            used = {} if sim.match is None or sim.match.hk is None else kit_view.cooldown(sim, team, u, ab)
+            cooldown = used.pop("cooldown", ab["cooldown"])
             out[aid] = {"basis": "observed", "last_seen_cast_tick": seen[aid],
-                        "ready_in_ticks": max(0, seen[aid] + ab["cooldown"] - tick)}
+                        "ready_in_ticks": max(0, seen[aid] + cooldown - tick), **used}
         else:
             out[aid] = {"basis": "unknown"}
     return out
@@ -131,6 +139,8 @@ def _fields(sim, team) -> list:
                     "radius": _radius(f["radius2"]),
                     "armed_in": max(0, f["armed"] - tick),
                     "ticks_left": max(0, f["expire"] - tick)})
+        if "well" in f:
+            out[-1].update(next_in=max(0, f["well"]["at"] - tick), pulses_left=f["well"]["left"])
     return out
 
 
@@ -210,9 +220,9 @@ def build_static(sim, unit_id: str) -> dict:
         "your_unit": u.id,
         "your_team": u.team,
         "rules_text": sim.rules_text(),
-        "kits": {k: copy.deepcopy(sim.kits_raw[k]) for k in used},
+        "kits": copy.deepcopy(kit_view.static_kits(sim, {k: sim.kits_raw[k] for k in used})),
         "map": {"w": sim.grid.w, "h": sim.grid.h, "rows": list(sim.grid.rows),
-                "legend": {"#": "wall", ".": "floor"}},
+                "legend": {"#": "wall", ".": "floor", **({"~": "brush"} if sim.grid.covered else {})}},
         "rosters": rosters,
         "objective_text": sc.get("objective_text", ""),
         "opening_assignments": {
@@ -251,6 +261,7 @@ def build_observation(sim, unit_id: str) -> dict:
     tick = sim.tick
     units = sim.units
     kit = sim.kits[u.kit]
+    hk = None if sim.match is None else sim.match.hk
     out = {
         "tick": tick,
         "time_s": tick / sim.rules["ticks_per_second"],
@@ -276,7 +287,8 @@ def build_observation(sim, unit_id: str) -> dict:
         "available": {aid: bool(u.alive and not locked(u, kit["abilities"][aid]) and u.ready[aid] <= tick and u.lock_until <= tick and (
             sim.match is None or sim.match.combat is None
             or sim.match.combat.affordable(u, kit["abilities"][aid])))
-                      for aid in kit["ability_order"]},
+                      for aid in kit["ability_order"]} if hk is None else {
+            aid: hk.available(sim, u, hk.ability(sim, u, kit["abilities"][aid])) for aid in kit["ability_order"]},
     }
     if sim.match is not None:
         match_view.observation(sim, u, out)

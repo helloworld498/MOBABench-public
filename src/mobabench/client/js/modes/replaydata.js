@@ -1,6 +1,8 @@
 // Pure helpers for the replay modes: loading/normalising a replay, markers, the mapping of a
 // pair's `changed` facts onto board objects, and the merged event list.
 import { normalizeStatic, sceneFromFrame } from '../scene.js';
+import { leadPoint } from '../ui/lead.js';
+import { feedItems } from '../ui/killfeed.js';
 
 const MARKERS = [
   ['first_sighting', 'Sighting', 'First sighting'],
@@ -19,7 +21,8 @@ export function buildSlot(tag, id, data, fallbackKits) {
   const st = normalizeStatic(data.static || {}, fallbackKits);
   const scenes = (data.frames || []).map((f) => sceneFromFrame(f, st));
   const header = data.header || {};
-  return {
+  return watchMore({
+    complete: data.complete, points: [], feed: [],
     tag, id, data, st, scenes, header,
     isMatch: header.mode === 'match' || st.isMatch,
     frameTicks: header.frame_interval_ticks || 1,
@@ -29,7 +32,15 @@ export function buildSlot(tag, id, data, fallbackKits) {
     result: data.result || null,
     status: data.status || null, // live matches only
     explanation: (data.explanation || []).map(explanationLine),
-  };
+  }, scenes);
+}
+
+/** Lane matches: what the gold graph and the kill feed need from new scenes. */
+export function watchMore(slot, scenes) {
+  if (!slot.isMatch) return slot;
+  for (const sc of scenes) { const p = leadPoint(sc, slot.st.teams); if (p) slot.points.push(p); }
+  slot.feed.push(...feedItems(scenes, slot.st));
+  return slot;
 }
 
 /** Lines are strings such as "12.3s  e2 is eliminated." (leading time optional) or {tick, text}. */
@@ -120,4 +131,25 @@ export function resultText(result, status) {
   if (!result) return { live: 'being played', stalled: 'no news from the match' }[status] || 'no result';
   const reason = String(result.reason || '').replace(/_/g, ' ');
   return `${result.winner ? result.winner + ' wins' : 'draw'}${reason ? ' - ' + reason : ''}`;
+}
+
+/** Another view of a long match: fetch on until `tick` is there. */
+export async function loadUntil(api, id, view, data, tick) {
+  while (data.complete === false && data.frames.length && data.frames[data.frames.length - 1].tick < tick) {
+    const more = await api.replay(id, view, data.frames.length).catch(() => ({ frames: [] }));
+    if (!more.frames.length) return;
+    data.frames.push(...more.frames);
+    Object.assign(data, { complete: more.complete, markers: more.markers, explanation: more.explanation });
+  }
+}
+
+/** "west: pusher · east: skirmisher" from per-hero controller labels such as "bot:pusher". */
+export function laneControllers(ctl) {
+  const teams = {};
+  for (const [id, v] of Object.entries(ctl).sort((a, b) => (a[0] < b[0] ? 1 : -1))) { // west first
+    const team = id[0] === 'w' ? 'west' : id[0] === 'e' ? 'east' : id;
+    const name = String(v || '').replace(/^bot:/, '');
+    (teams[team] = teams[team] || new Set()).add(name);
+  }
+  return Object.entries(teams).map(([t, set]) => `${t}: ${[...set].join('/')}`).join(' · ');
 }

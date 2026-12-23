@@ -254,6 +254,19 @@ export function drawEventFx(g, st, ev, age, info) {
       ring(ctx, g.px(ev.pos[0]), g.py(ev.pos[1]), R * (0.3 + age * 0.12), colorOf(ev.unit), 1.5, fade(6));
       return;
     }
+    case 'item_used': {
+      const to = ev.target && info.posOf(ev.target);
+      if (!to || age >= 6) return;
+      ring(ctx, to[0], to[1], R * (1.4 - age * 0.15), '#ffd166', 3, fade(6));
+      L('CULL', to, -R * 1.4, '#ffd166', 6, 4, size);
+      return;
+    }
+    case 'camp_cleared': {
+      const p = info.objectiveCenter(ev.camp);
+      if (!p || !ev.team || age >= 8) return;
+      ring(ctx, p[0], p[1], R * (0.6 + age * 0.15), teamStyle(st.teamIndex(ev.team)).color, 2, fade(8));
+      return;
+    }
     case 'objective_spawned':
     case 'objective_taken': {
       const p = info.objectiveCenter(ev.objective);
@@ -261,7 +274,8 @@ export function drawEventFx(g, st, ev, age, info) {
       const taken = ev.type === 'objective_taken';
       const color = taken ? teamStyle(st.teamIndex(ev.team)).color : '#cdb4ff';
       ring(ctx, p[0], p[1], R * (1 + age * 0.3), color, 3, fade(FX_SPAN));
-      L(taken ? `WARDEN TAKEN: ${ev.team}` : 'WARDEN AWAKE', p, -R * 1.6, color, FX_SPAN, 5, size + 1);
+      const name = String(ev.objective).replace(/_\d+$/, '').toUpperCase();
+      L(taken ? `${name} TAKEN: ${ev.team}` : `${name} AWAKE`, p, -R * 1.6, color, FX_SPAN, 5, size + 1);
       return;
     }
     case 'buy': {

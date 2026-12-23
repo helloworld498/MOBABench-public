@@ -19,7 +19,7 @@ from ..sim import run_episode, verify_replay
 from ..sim.mechanics import FARMING_MODES
 from .baselines import make_player
 from .bots import STYLES
-from .setup import CURRENT, VERSIONS, build_match, load_map
+from .setup import CURRENT, VERSIONS, build_match, line_ups, load_map
 
 
 def _seats(scenario, team, spec):
@@ -33,11 +33,11 @@ def _seats(scenario, team, spec):
 
 
 def play(map_name, west, east, heavy_lane=None, start_mode="base", delays=None, cap=None,
-         seed=0, version=None, on_window=None, farming=None):
+         seed=0, version=None, on_window=None, farming=None, heroes=None):
     """Run one scripted match; returns (replay, summary)."""
     scenario, ruleset = build_match(map_name, heavy_lane=heavy_lane, start_mode=start_mode,
                                     order_delay_ticks=delays, time_cap_ticks=cap, version=version,
-                                    farming=farming)
+                                    farming=farming, heroes=heroes)
     bots = {**_seats(scenario, "west", west), **_seats(scenario, "east", east)}
     t0 = time.perf_counter()
     replay = run_episode(scenario, bots, ruleset=ruleset, seed=seed,
@@ -98,6 +98,7 @@ def main(argv=None) -> int:
     ap.add_argument("--farming", choices=FARMING_MODES, help="who is paid for a minion (rules m2)")
     ap.add_argument("--west", default="pusher")
     ap.add_argument("--east", default="rotator")
+    ap.add_argument("--heroes", nargs="+", metavar="TEAM=HERO,...", help="line-ups, e.g. east=bastion,rasp,reaper,fang,thorn")
     ap.add_argument("--heavy-lane", default=None, help="lane that gets two heroes (3v3)")
     ap.add_argument("--start", default="base", choices=("base", "assigned"))
     ap.add_argument("--delay", action="append", default=[], metavar="TEAM_OR_UNIT=TICKS",
@@ -116,6 +117,10 @@ def main(argv=None) -> int:
         matrix(args.map, args.cap, args.rules)
         return 0
     delays = {k: int(v) for k, v in (d.split("=", 1) for d in args.delay)} or None
+    try:
+        heroes = line_ups(args.heroes, args.map, args.rules)
+    except ValueError as exc:
+        ap.error(str(exc))
     live = None
     if args.live is not None:
         from ..server.live import LiveWriter
@@ -128,7 +133,7 @@ def main(argv=None) -> int:
         time.sleep(max(0.0, args.live))
     replay, summary = play(args.map, args.west, args.east, args.heavy_lane, args.start,
                            delays, args.cap, args.seed, version=args.rules, on_window=on_window if live else None,
-                           farming=args.farming)
+                           farming=args.farming, heroes=heroes)
     if live:
         live.end(replay["result"])
     show(summary)

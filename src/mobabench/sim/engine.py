@@ -135,6 +135,8 @@ class Sim:
         """Record that `team` observed `unit` start `ab` at `tick` (non-basic only)."""
         if ab["basic"] or team == unit.team:
             return
+        if self.match is not None and self.match.hk is not None:
+            self.match.hk.noted(team, unit, ab)
         casts = self.known_casts[team].setdefault(unit.id, {})
         if tick > casts.get(ab["id"], -(1 << 60)):
             casts[ab["id"]] = tick

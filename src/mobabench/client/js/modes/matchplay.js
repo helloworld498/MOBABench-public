@@ -129,7 +129,7 @@ export class MatchPanel {
     if (shop && items.length) {
       const cds = you.item_cd || {};
       host.append(el('div', { class: 'tools' },
-        ...Object.keys(cds).map((id) => el('button', { class: 'tool', disabled: !on || c.full() || cds[id] > 0, title: (st.items[id] || {}).text || '', onclick: () => c.push({ kind: 'use', item: id }) }, 'Use ' + ((st.items[id] || {}).name || id), cds[id] > 0 ? el('small', { text: fmtTime(cds[id]) }) : null)),
+        ...Object.keys(cds).map((id) => el('button', { class: 'tool', disabled: !on || c.full() || cds[id] > 0, title: (st.items[id] || {}).text || '', onclick: () => (((st.items[id] || {}).effect || {}).cull_range ? c.setTool({ use: id }) : c.push({ kind: 'use', item: id })) }, 'Use ' + ((st.items[id] || {}).name || id), cds[id] > 0 ? el('small', { text: fmtTime(cds[id]) }) : null)),
         ...(you.in_base ? items.map((id) => el('button', { class: 'tool', disabled: !on || c.full() || !held.includes(id), title: 'Sell for ' + Math.floor((((st.items[id] || {}).cost || 0) * shop.sell_pct) / 100) + ' gold', onclick: () => c.push({ kind: 'sell', item: id }) }, 'Sell ' + ((st.items[id] || {}).name || id))) : [])));
     }
     if (!you.alive) {
@@ -155,7 +155,8 @@ export class MatchPanel {
       const q = quote(st.items, it, held);
       if (!you.alive) why = 'down';
       else if (!you.in_base) why = 'not in base';
-      else if (it.recipe && held.includes(it.id)) why = 'already held';
+      else if ((it.effect || {}).cull_range && !st.isStrider(you.id)) why = 'only for the Strider';
+      else if ((it.recipe || it.unique) && held.includes(it.id)) why = 'already held';
       else if (held.length - q.used >= slots) why = 'no free slot';
       else if (gold < q.cost) why = `need ${q.cost - gold} more`;
       list.append(el('button', { class: 'shop-item', disabled: !!why || !c.enabled || c.full(), title: `${it.name} (${it.cost} gold): ${it.text || ''}${it.recipe ? '\nComponents: ' + it.recipe.join(', ') : ''}${why ? '\nCannot buy: ' + why : ''}`, onclick: () => c.push({ kind: 'buy', item: it.id }) },

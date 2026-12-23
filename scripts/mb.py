@@ -26,6 +26,8 @@ COMMANDS = {
     "defences": ("mobabench.eval.defences", "what each part of the layered defences does to scripted matches"),
     "economy": ("mobabench.eval.economy", "income, items and match length with scripted players"),
     "duels": ("mobabench.eval.duels", "what each item changes for each hero, in duels"),
+    "ascensions": ("mobabench.eval.ascensions", "what each Ascension effect is worth in 5v5 fights"),
+    "kits": ("mobabench.eval.kit_studies", "what the hero kits of rules m4 do in small scripted scenes"),
     "model-match": ("mobabench.agents.model_match", "language models play full lane matches (paid)"),
     "message-probe": ("mobabench.agents.message_probe", "re-ask saved turns without teammate messages"),
     "series": ("mobabench.agents.series", "run a multi-match series with agent memory"),

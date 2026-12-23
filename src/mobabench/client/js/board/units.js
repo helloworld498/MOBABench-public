@@ -1,7 +1,7 @@
 // Unit silhouettes, bars, cooldown arcs, status marks and remembered-sighting ghosts.
 // Shape comes from kit data (`shape`); nothing here knows a kit id.
 import { THEME, teamStyle, hpColor } from '../theme.js';
-import { fmtTime } from '../util.js';
+import { fmtTime, atRank, rankOf } from '../util.js';
 
 const TAU = Math.PI * 2;
 
@@ -16,6 +16,15 @@ function polygon(ctx, cx, cy, r, n, rot) {
   ctx.closePath();
 }
 
+function outline(ctx, cx, cy, r, n, radius) {
+  ctx.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a = -Math.PI / 2 + (i * TAU) / n;
+    ctx.lineTo(cx + Math.cos(a) * r * radius(i), cy + Math.sin(a) * r * radius(i));
+  }
+  ctx.closePath();
+}
+
 /** Builds the silhouette path for a kit shape. Unknown shapes get an octagon. */
 export function shapePath(ctx, shape, cx, cy, r) {
   switch (shape) {
@@ -25,6 +34,9 @@ export function shapePath(ctx, shape, cx, cy, r) {
     case 'hexagon': polygon(ctx, cx, cy, r * 1.14, 6, 0); break;
     case 'pentagon': polygon(ctx, cx, cy + r * 0.05, r * 1.18, 5, -Math.PI / 2); break;
     case 'circle': ctx.beginPath(); ctx.arc(cx, cy, r, 0, TAU); ctx.closePath(); break;
+    case 'star': outline(ctx, cx, cy, r, 12, (i) => (i % 2 ? 0.82 : 1.3)); break;
+    case 'fang': polygon(ctx, cx, cy - r * 0.16, r * 1.34, 3, Math.PI / 2); break;
+    case 'scythe': ctx.beginPath(); ctx.arc(cx, cy, r * 1.15, -Math.PI * 0.35, Math.PI * 0.95); ctx.closePath(); break;
     default: polygon(ctx, cx, cy, r * 1.1, 8, Math.PI / 8);
   }
 }
@@ -72,8 +84,9 @@ function cooldownArcs(g, st, u, x, y, r, known) {
     let frac = null;
     if (known) {
       const k = known[ab.id];
-      if (k && k.basis === 'observed' && typeof k.ready_in_ticks === 'number') frac = 1 - Math.min(1, k.ready_in_ticks / Math.max(1, ab.cooldown_ticks));
-    } else if (u.cd && typeof u.cd[ab.id] === 'number') frac = 1 - Math.min(1, u.cd[ab.id] / Math.max(1, ab.cooldown_ticks));
+      if (k && k.basis === 'observed' && typeof k.ready_in_ticks === 'number') frac = 1 - Math.min(1, k.ready_in_ticks / Math.max(1, atRank(ab.cooldown_ticks, k.rank)));
+    } else if (u.ranks && ab.slot && !u.ranks[ab.id]) frac = null; // not learned
+    else if (u.cd && typeof u.cd[ab.id] === 'number') frac = 1 - Math.min(1, u.cd[ab.id] / Math.max(1, atRank(ab.cooldown_ticks, rankOf(u, ab.id))));
     ctx.beginPath();
     ctx.arc(x, y, R, a0, a1, true);
     if (frac === null) {
@@ -213,8 +226,9 @@ export function drawUnit(g, st, u, x, y, opts = {}) {
     const sy = y + cs * 0.3;
     ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(sx + cs * 0.18, sy); ctx.lineTo(sx + cs * 0.09, sy + cs * 0.14); ctx.closePath(); ctx.fill();
   }
-  if (u.stun > 0 && cs >= 18 && opts.labels) {
-    opts.labels.add({ text: 'stun', x, y: y + cs * 0.6, color: THEME.stun, pri: 2, size: Math.max(9, Math.round(cs * 0.28)) });
+  const held = u.stun > 0 ? 'stun' : u.root > 0 ? 'root' : u.silence > 0 ? 'silence' : '';
+  if (held && cs >= 18 && opts.labels) {
+    opts.labels.add({ text: held, x, y: y + cs * 0.6, color: THEME.stun, pri: 2, size: Math.max(9, Math.round(cs * 0.28)) });
   }
   if (opts.showSeen && Array.isArray(u.seen_by)) {
     u.seen_by.forEach((team, i) => eye(ctx, x + cs * 0.47, y + cs * 0.02 + i * cs * 0.3, Math.max(3, cs * 0.14), teamStyle(st.teamIndex(team)).color));

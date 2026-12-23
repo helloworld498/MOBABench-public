@@ -72,7 +72,7 @@ export function drawMatchGround(g, st, scene, tick) {
   }
   // neutral sites: a dashed ring where nothing stands, with the respawn time when it is known
   const sites = (scene.match && scene.match.sites) || null;
-  const objectives = (scene.match && scene.match.objectives) || [];
+  const objectives = [...((scene.match && scene.match.objectives) || []), ...((scene.match && scene.match.camps) || [])];
   for (const site of m.neutral_sites || []) {
     const live = sites ? sites.find((s) => s.id === site.id) : objectives.find((o) => o.id === site.id);
     const unitId = live && live.unit;
@@ -91,7 +91,7 @@ export function drawMatchGround(g, st, scene, tick) {
       const left = next !== null ? Math.max(0, next - tick) : null;
       const name = site.type === 'nest' ? 'nest' : site.type ? ((live && live.convergence_variant ? live.convergence_variant + ' ' : '') + site.type) : 'warden';
       if (site.type && left === null) continue;      // nothing is due here: two objectives share one place
-      const label = site.boss ? (left !== null ? `${name} ${Math.ceil(left / 10)}s` : name) : `${Math.ceil(left / 10)}s`;
+      const label = site.boss ? (left !== null ? `${name} ${Math.ceil(left / 10)}s` : name) : (site.camp && cs >= 9 ? site.camp + ' ' : '') + `${Math.ceil(left / 10)}s`;
       text(ctx, label, x, y + r + 7, 9, site.boss ? WARDEN : THEME.dim, 'center', 600);
     }
   }
@@ -222,6 +222,8 @@ export function drawNeutral(g, st, u, x, y, alpha, selected) {
   ctx.stroke();
   if (u.alive !== false) hpBar(ctx, x, y - r - 5, Math.max(boss ? 22 : 12, r * 2.2), boss ? 3 : 2, (u.hp || 0) / Math.max(1, u.max_hp || 1), boss ? WARDEN : null);
   if (boss && cs >= 9) text(ctx, ((st.kits[u.kit] || {}).name || 'Warden').toUpperCase(), x, y + r + 7, 9, WARDEN, 'center', 700);
+  const site = boss ? null : ((st.match || {}).neutral_sites || []).find((s) => s.camp && String(u.id).startsWith(s.id + '.'));
+  if (site && cs >= 11 && !/[b-e]$/.test(u.id)) text(ctx, (st.kits[u.kit] || {}).name || site.camp, x, y + r + 7, 9, THEME.dim, 'center', 600);
   if (selected) { ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.25; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, r + 5, 0, TAU); ctx.stroke(); }
   ctx.restore();
 }

@@ -1,7 +1,7 @@
 // REPLAY and PAIRED REPLAY share this class: one transport drives one or two boards.
 // Observer-only views: spectator vision or either team's fog (re-fetched per view).
-import { el, clear, fmtTime, titleCase } from '../util.js';
-import { firstDivergence } from '../scene.js';
+import { el, clear, fmtTime, fmtClock, titleCase } from '../util.js';
+import { firstDivergence, sceneFromFrame } from '../scene.js';
 import { teamStyle } from '../theme.js';
 import { Board } from '../board/board.js';
 import { renderInspector } from '../ui/inspector.js';
@@ -9,7 +9,11 @@ import { EventLog, matchLogFilter } from '../ui/log.js';
 import { Transport } from '../ui/timeline.js';
 import { Roster } from '../ui/roster.js';
 import { Thoughts } from '../ui/thoughts.js';
-import { buildSlot, markersFor, changedOverlays, mergedEvents, resultText, valueText } from './replaydata.js';
+import { TeamCards } from '../ui/teamcards.js';
+import { KillFeed } from '../ui/killfeed.js';
+import { LeadChart } from '../ui/lead.js';
+import { withNames } from '../ui/heroes.js';
+import { buildSlot, explanationLine, watchMore, markersFor, changedOverlays, mergedEvents, resultText, valueText, laneControllers, loadUntil } from './replaydata.js';
 
 export class ReplayMode {
   constructor(app, { paired }) {
@@ -28,10 +32,11 @@ export class ReplayMode {
 
     // left (single replay only): replay list
     this.list = el('div', { class: 'replay-list' });
-    this.left = el('div', { class: 'mode-root' },
-      el('div', { class: 'panel grow' },
-        el('div', { class: 'panel-title' }, this.listTitle(), el('button', { class: 'mini right', onclick: () => this.refreshLists() }, 'Refresh')),
-        this.list));
+    this.cards = new TeamCards((id) => this.pick(id), (id) => this.frames[0].board.setFollow(id));
+    this.listPanel = el('details', { class: 'panel list-panel', open: true },
+      el('summary', { class: 'panel-title' }, this.listTitle(), el('button', { class: 'mini right', onclick: (ev) => { ev.preventDefault(); this.refreshLists(); } }, 'Refresh')),
+      this.list);
+    this.left = el('div', { class: 'mode-root' }, this.listPanel, this.cards.root);
 
     // stage
     this.banner = el('div', { class: 'banner' });
@@ -49,6 +54,10 @@ export class ReplayMode {
     this.boards = el('div', { class: 'boards ' + (paired ? 'two' : 'one') }, this.frames.map((f) => f.frame));
     const tpHost = el('div');
     this.transport = new Transport(tpHost, (p) => this.onPos(p));
+    this.lead = new LeadChart((tick) => this.transport.seekTick(tick), 46);
+    this.transport.above.append(this.lead.root);
+    this.feed = new KillFeed();
+    if (!paired) this.frames[0].board.host.append(this.feed.root);
     this.controls = el('div', { class: 'replay-controls' });
     this.cameraBox = el('div', { class: 'seg camera' });
     this.stage = el('div', { class: 'mode-root stage-replay' }, this.banner, this.boards, tpHost, this.controls);
@@ -66,7 +75,7 @@ export class ReplayMode {
     const logHost = el('div');
     const rosterHost = el('div');
     this.thoughts = new Thoughts();
-    this.roster = new Roster(rosterHost, (id) => { this.selected = id; this.applyOverlays(); this.refreshInspector(); });
+    this.roster = new Roster(rosterHost, (id) => this.pick(id));
     this.right = el('div', { class: 'mode-root' },
       el('div', { class: 'panel insp-panel' }, this.inspTitle, rosterHost, this.inspector),
       this.thoughts.panel,
@@ -124,8 +133,39 @@ export class ReplayMode {
 
   async fetch(id, view) {
     const key = id + '|' + view;
-    if (!this.cache.has(key)) this.cache.set(key, await this.app.api.replay(id, view));
-    return this.cache.get(key);
+    if (this.cache.has(key)) return this.cache.get(key);
+    const data = await this.app.api.replay(id, view, 0);
+    if (data.complete !== false) this.cache.set(key, data); // long matches stay with the server
+    return data;
+  }
+
+  /** The rest of a long match, while its first part can already be watched. */
+  async loadRest(slot, seq) {
+    try {
+      while (seq === this.loadSeq && slot === this.slots[0]) {
+        const data = await this.app.api.replay(slot.id, slot.data.view, slot.scenes.length);
+        if (seq !== this.loadSeq || slot !== this.slots[0]) return;
+        if (data.frames.length || data.complete) this.append(slot, data);
+        if (data.complete) return;
+        if (data.frames.length < 200) await new Promise((r) => { setTimeout(r, 1000); });
+      }
+    } catch (err) { this.app.toast(err.message); }
+  }
+
+  /** Later frames of the loaded match. */
+  append(slot, data) {
+    const scenes = data.frames.map((f) => sceneFromFrame(f, slot.st));
+    slot.scenes.push(...scenes);
+    Object.assign(slot, { status: data.status || null, result: data.result, complete: data.complete, data: { ...slot.data, markers: data.markers } });
+    slot.explanation = (data.explanation || []).map(explanationLine);
+    watchMore(slot, scenes);
+    this.frames[0].board.setTimeline(slot.scenes);
+    this.transport.markers = markersFor(this.slots, null);
+    this.transport.extend(slot.scenes.length, data.complete);
+    this.log.append(mergedEvents([{ ...slot, scenes }]));
+    this.renderHeads();
+    this.renderExplain();
+    this.renderLead();
   }
 
   async loadReplays(ids, pair, keepPos) {
@@ -140,6 +180,8 @@ export class ReplayMode {
     }
     if (seq !== this.loadSeq) return;
     const tick = keepPos && this.slots.length ? this.currentTick() : null;
+    if (tick !== null) await Promise.all(datas.map((d, i) => loadUntil(this.app.api, ids[i], this.view, d, tick)));
+    if (seq !== this.loadSeq) return;
     this.pair = pair;
     this.slots = datas.map((d, i) => buildSlot(this.paired ? 'AB'[i] : '', ids[i], d, this.app.meta.kits));
     if (this.active >= this.slots.length) this.active = 0;
@@ -156,7 +198,11 @@ export class ReplayMode {
     const main = this.slots[0];
     const n = Math.max(...this.slots.map((s) => s.scenes.length));
     const longest = this.slots.find((s) => s.scenes.length === n) || main;
-    this.transport.setFrames(n, (i) => (longest.scenes[i] ? longest.scenes[i].tick : i), main.frameTicks);
+    const fmt = main.isMatch ? fmtClock : fmtTime;
+    this.transport.fmt = this.log.fmt = fmt;
+    this.log.naming = main.isMatch ? (text) => withNames(main.st, text) : (text) => text;
+    const total = main.complete === false && main.data.final_tick ? Math.ceil(main.data.final_tick / main.frameTicks) + 1 : n;
+    this.transport.setFrames(n, (i) => (longest.scenes[i] ? longest.scenes[i].tick : i), main.frameTicks, total);
     if (main.isMatch && tick === null && this.transport.speed < 4) this.transport.setSpeed(4);
     this.log.filter = main.isMatch ? matchLogFilter(main.st) : null;
     if (this.divergeTick === null && this.divergence !== null && this.divergence !== undefined) this.divergeTick = this.transport.tickOf(this.divergence);
@@ -169,8 +215,11 @@ export class ReplayMode {
     this.applyOverlays();
     this.applyLayout();
     if (!this.paired) this.renderList();
+    if (tick === null) this.listPanel.open = !main.isMatch; // the teams take its place
+    this.renderLead();
     this.lastTick = null;
     this.transport.seek(tick === null ? 0 : this.transport.indexOfTick(tick));
+    if (main.complete === false) this.loadRest(main, seq);
   }
 
   currentTick() { return this.transport.tickOf(Math.round(this.pos)); }
@@ -217,14 +266,31 @@ export class ReplayMode {
       this.log.setTick(tick);
       this.updateHud();
       this.refreshInspector();
+      const slot = this.slots[0];
+      if (slot && slot.isMatch) { this.feed.render(slot.st, slot.feed, tick, Math.max(60, 60 * this.transport.speed)); this.lead.setTick(tick); }
+      this.app.scoreboard.update();
+      this.app.heroWindow.update();
     }
   }
 
+  renderLead() { const s = this.slots[0]; this.lead.set(s.points, s.st.teams, this.endTick(s)); }
+
+  endTick(slot) { return slot.data.final_tick || slot.scenes[slot.scenes.length - 1].tick; }
+
+  /** What the scoreboard shows, or null without a match. */
+  scoreboard() {
+    const slot = this.slots[this.active];
+    const scene = this.sceneOf(this.active);
+    if (this.paired || !slot || !slot.isMatch || !scene) return null;
+    return { st: slot.st, scene, controllers: slot.header.controllers, points: slot.points, endTick: this.endTick(slot), result: slot.result,
+      onSeek: (tick) => this.transport.seekTick(tick), onPick: (id) => { this.app.scoreboard.hide(); this.pick(id); }, onFollow: (id) => this.frames[0].board.setFollow(id) };
+  }
+
+  pick(id) { this.selected = id; this.applyOverlays(); this.refreshInspector(); this.app.heroWindow.pick(id); }
+
   select(i, pick) {
     this.setActive(i);
-    this.selected = pick.unit ? pick.unit.id : pick.ghost ? 'ghost:' + pick.ghost.id : pick.structure ? pick.structure.id : null;
-    this.applyOverlays();
-    this.refreshInspector();
+    this.pick(pick.unit ? pick.unit.id : pick.ghost ? 'ghost:' + pick.ghost.id : pick.structure ? pick.structure.id : null);
   }
 
   sceneOf(i) {
@@ -236,7 +302,9 @@ export class ReplayMode {
     const slot = this.slots[this.active];
     const scene = this.sceneOf(this.active);
     this.inspTitle.textContent = 'Units and inspector' + (this.paired && slot ? ` - world ${slot.tag}` : '');
-    this.roster.render(slot ? slot.st : null, scene, this.selected);
+    const match = !!slot && slot.isMatch;
+    this.roster.render(slot && !match ? slot.st : null, scene, this.selected);
+    this.cards.render(match ? slot.st : null, scene, this.selected, match ? slot.header.controllers : null);
     this.thoughts.render(slot ? slot.st : null, scene);
     if (!slot || !scene) { renderInspector(this.inspector, null, {}); return; }
     let sel = null;
@@ -279,7 +347,7 @@ export class ReplayMode {
         this.paired ? el('span', { class: 'world-tag tag-' + s.tag.toLowerCase(), text: s.tag }) : null,
         el('span', { class: 'head-id', text: s.label }),
         el('span', { class: 'head-result', style: { color: winner ? style.color : '' }, text: resultText(s.result, s.status) }),
-        s.result && s.result.tick !== undefined ? el('span', { class: 'muted', text: 'at ' + fmtTime(s.result.tick) }) : null,
+        s.result && s.result.tick !== undefined ? el('span', { class: 'muted', text: 'at ' + (s.isMatch ? fmtClock : fmtTime)(s.result.tick) }) : null,
       ].filter(Boolean));
     });
   }
@@ -330,7 +398,7 @@ export class ReplayMode {
       for (const line of s.explanation) {
         const has = line.tick !== null;
         this.explain.append(el(has ? 'button' : 'div', { class: 'ex-line', onclick: has ? () => this.transport.seekTick(line.tick) : null },
-          has ? el('span', { class: 'log-t', text: fmtTime(line.tick).replace(' s', '') }) : null, line.text));
+          has ? el('span', { class: 'log-t', text: (s.isMatch ? fmtClock(line.tick) : fmtTime(line.tick).replace(' s', '')) }) : null, s.isMatch ? withNames(s.st, line.text) : line.text));
       }
     }
   }
@@ -364,7 +432,7 @@ export class ReplayMode {
         el('span', { class: 'seg-label', text: 'as' }), this.forkSeat));
     }
     const match = slot && slot.isMatch;
-    this.controls.append(el('span', { class: 'muted keys-inline', text: 'Space play · arrows step · [ ] speed · V vision · 1-9 markers' + (this.paired ? ' · Tab A/B' : '') + (match ? ' · wheel/+/- zoom · drag pan · 0 fit' : ' · F fork') }));
+    this.controls.append(el('span', { class: 'muted keys-inline', text: 'Space play · arrows step · [ ] speed · V vision · 1-9 markers' + (this.paired ? ' · Tab A/B' : '') + (match ? ' · Tab scoreboard · click a hero for its abilities · wheel/+/- zoom · drag pan · 0 fit' : ' · F fork') }));
   }
 
   /** Lane matches: zoom, fit and follow-a-hero for the active board. */
@@ -425,18 +493,7 @@ export class ReplayMode {
       this.afterToggle();
       return true;
     }
-    if (k === 'Escape') { this.selected = null; this.applyOverlays(); this.refreshInspector(); return true; }
+    if (k === 'Escape') { this.pick(null); return true; }
     return false;
   }
-}
-
-/** "west: pusher · east: skirmisher" from per-hero controller labels such as "bot:pusher". */
-export function laneControllers(ctl) {
-  const teams = {};
-  for (const [id, v] of Object.entries(ctl).sort((a, b) => (a[0] < b[0] ? 1 : -1))) { // west first
-    const team = id[0] === 'w' ? 'west' : id[0] === 'e' ? 'east' : id;
-    const name = String(v || '').replace(/^bot:/, '');
-    (teams[team] = teams[team] || new Set()).add(name);
-  }
-  return Object.entries(teams).map(([t, set]) => `${t}: ${[...set].join('/')}`).join(' · ');
 }

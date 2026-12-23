@@ -18,6 +18,7 @@ per lane, then the core) and lists changes:
   ramp      40%% per hit, kept across heroes (off: m3.1)   pierce   towers ignore 30%% of Plating
   deaths    respawn time by level (off: m3.1)
   nests, convergence, warden, sovereign   one kind of neutral objective (without convergence: no sovereign)
+  ascension   the effects of Ascension; ascension=NAME: every pair of variants gives this one
   hp, resist, growth, damage, supers = percent of the configured number (supers: hit points and damage)
   inhibitor = seconds until it returns; cap = match length in seconds
   minions = percent of its damage that a tower deals to minions (rules m3.2)
@@ -37,13 +38,14 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ..match.baselines import player_names
-from ..match.setup import CURRENT, LAYERED_MAP, VERSIONS, match_config
+from ..match.setup import CURRENT, LAYERED_MAP, VERSIONS, line_ups, match_config
+from ..sim.ascension import EFFECTS
 from . import contests
 from .economy import STYLES, clock, durations, end_state, jobs, play, show_durations
 from .endings import Defended
 
 PARTS = ("layers", "hp", "resist", "growth", "damage", "supers", "levels", "timing",
-         "aggression", "scaling", "ramp", "pierce", "deaths", "nests", "convergence", "warden", "sovereign")
+         "aggression", "scaling", "ramp", "pierce", "deaths", "nests", "convergence", "warden", "sovereign", "ascension")
 NUMBERS = ("hp", "resist", "growth", "damage", "supers", "inhibitor", "cap", "minions")
 TOWERS = ("tower_outer", "tower_inner", "tower_base")
 FIGHT_GAP = 50              # ticks without a hit between two heroes that end a fight
@@ -61,6 +63,8 @@ def parse_set(text) -> tuple:
         key, eq, value = change.partition("=")
         if eq and key in NUMBERS and value.isdigit() and int(value) > 0:
             numbers[key] = int(value)
+        elif key == "ascension" and value in EFFECTS:
+            numbers[key] = value
         elif not eq and change[:1] in ("+", "-") and change[1:] in PARTS:
             (on.add if change[0] == "+" else on.discard)(change[1:])
         else:
@@ -91,6 +95,13 @@ def tuner(on, numbers):
         for part in cfg.get("objectives", {}):
             if part in PARTS and (part not in on or part == "sovereign" and "convergence" not in on):
                 cfg["objectives"][part] = None
+        if cfg.get("objectives", {}).get("convergence"):
+            asc = cfg["objectives"]["convergence"]["ascension"]
+            if "ascension" not in on:
+                asc["combinations"] = {}
+            elif "ascension" in numbers:
+                one = next(p for p in asc["combinations"].values() if p and p["id"] == numbers["ascension"])
+                asc["combinations"] = {k: one for k in asc["combinations"]}
         if "aggression" not in on:
             mech.pop("tower_aggression", None)
         elif "minions" in numbers:
@@ -295,6 +306,7 @@ def main(argv=None) -> int:
     p.add_argument("--skip", type=int, default=10, help="percent of decisions a script skips")
     p.add_argument("--defend", action="store_true", help="every script answers attacks on its own structures")
     p.add_argument("--contest", choices=("both", "west", "east"), help="teams that go for the neutral objectives")
+    p.add_argument("--heroes", nargs="+", metavar="TEAM=HERO,...", help="line-ups, e.g. east=bastion,rasp,reaper,fang,thorn")
     p.add_argument("--workers", type=int, default=8)
     p.add_argument("--out", type=Path, help="folder for the raw results (JSON, one file per set)")
     a = p.parse_args(argv)
@@ -302,12 +314,17 @@ def main(argv=None) -> int:
     for name in set(styles + versus) - set(player_names()):
         p.error("unknown script %r" % name)
     todo = []
+    try:
+        heroes = line_ups(a.heroes, a.map, a.rules)
+    except ValueError as exc:
+        p.error(str(exc))
     for text in a.sets:
         try:
             cap = parse_set(text)[1].get("cap")
         except ValueError as exc:
             p.error(str(exc))
-        options = dict(skip=a.skip, set_name=text, defend=a.defend, contest=a.contest, cap=None if cap is None else cap * 10)
+        options = dict(skip=a.skip, set_name=text, defend=a.defend, contest=a.contest, cap=None if cap is None else cap * 10,
+                       heroes=heroes)
         batch = jobs(a.map, a.rules, styles + [v for v in versus if v not in styles], a.seeds, **options)
         if versus:
             batch = [j for j in batch if (j["west"] in versus) != (j["east"] in versus)]

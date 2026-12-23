@@ -17,13 +17,13 @@ DEFAULT_HEROES = {3: ["anvil", "quill", "dart"], 5: ["anvil", "quill", "dart", "
 REFERENCE_SPEED = 250
 VERSIONS = {"m0": "match.json", "m1": "match.m1.json", "m2": "match.m2.json",
             "m3": "match.m3.json", "m3.1": "match.m3_1.json",
-            "m3.2": "match.m3_2.json"}            # match rules by version
-CURRENT = "m3.2"
+            "m3.2": "match.m3_2.json", "m4": "match.m4.json", "m5": "match.m5.json"}            # match rules by version
+CURRENT = "m5"
 LAYERED_MAP = "bastion75"          # the 5v5 map with room for every layer of defences; bastion65 and 85 are for comparison
 # m1 is the first experimental environment. Its rules, kits and items are frozen: a changed number
 # changes this hash. New balance work belongs in a new version. m2 is the
 # baseline of m3; its hash and a recorded match are pinned in tests/match/test_m3.py, and so are those of m3,
-# the baseline of m3.1, and of m3.1, the baseline of m3.2 (test_m3_2.py).
+# the baseline of m3.1, of m3.1, the baseline of m3.2 (test_m3_2.py), of m3.2, the baseline of m4 (test_m4.py), and of m4, the baseline of m5 (test_m5.py).
 FROZEN = {"m1": "358934926a45752085fc34c0adbf7b70af05a4cfe51f1b1febfa6d5ac249e2d8"}
 
 
@@ -45,6 +45,8 @@ def match_config(version=None, config_dir=None) -> dict:
     base = cfg.pop("extends", None)
     if isinstance(cfg.get("objectives"), str):
         cfg["objectives"] = _read(cfg["objectives"], config_dir)
+    if isinstance(cfg.get("wilds"), str):
+        cfg["wilds"] = _read(cfg["wilds"], config_dir)
     return cfg if base is None else {**match_config(base, config_dir), **cfg}
 
 
@@ -76,12 +78,21 @@ def match_ruleset(config_dir=None, match_cfg=None, version=None) -> dict:
         kits[kit["id"]] = kit
     if "objectives" in cfg:
         kits.update({kit["id"]: kit for kit in (cfg["objectives"].pop("kits", None) or [])})
+    if "wilds" in cfg:
+        kits.update({kit["id"]: kit for kit in (cfg["wilds"].pop("kits", None) or [])})
     on = cfg.get("mechanics") or {}
+    more_items = cfg.pop("more_items", [])
     parts, shop_items = cfg.pop("hero_parts", None), cfg.pop("shop_items", None)
     if parts is not None:
         _add_parts(kits, _read(parts, config_dir), on)
+    ranked = cfg.pop("ranked_heroes", None)
+    if ranked is not None:              # these heroes and no others
+        for kit in _read("kits.json", config_dir)["kits"]:
+            del kits[kit["id"]]
+        kits.update({kit["id"]: kit for kit in _read(ranked, config_dir)["kits"]})
     rules["match"] = cfg
     rules["items"] = _read(shop_items if shop_items and on.get("shop") else "items.json", config_dir)
+    rules["items"]["items"] += more_items
     return make_ruleset(rules, kits)
 
 
@@ -135,6 +146,8 @@ def opening_assignments(game_map, ruleset, n: int, heavy_lane=None) -> dict:
         counts = [2 if i == heavy_lane else 1 for i in ids]
     elif len(lanes) == 3 and n == 5:
         counts = [2, 1, 2]
+    elif len(lanes) == 3 and n == 4:        # beside a strider
+        counts = [1, 1, 2]
     else:
         counts = [n // len(lanes) + (1 if i < n % len(lanes) else 0) for i in range(len(lanes))]
     start = tuple(game_map["spawns"]["west"][0])
@@ -245,6 +258,56 @@ def _objective_sites(game_map, cfg) -> list:
                    "type": "nest"} for n, pos in enumerate(game_map["nests"]) if "nests" in on]
 
 
+def with_brush(game_map, cfg) -> dict:
+    """The map as rules with `wilds` play it: its brush is grown. Other rules get the map as it is."""
+    if not cfg.get("wilds") or "wilds" not in game_map:
+        return game_map
+    rows = [list(r) for r in game_map["rows"]]
+    for x0, y0, x1, y1 in game_map["wilds"]["brush"]:
+        for y in range(y0, y1 + 1):
+            rows[y][x0:x1 + 1] = "~" * (x1 + 1 - x0)
+    return {**game_map, "rows": ["".join(r) for r in rows]}
+
+
+def _camps(game_map, cfg) -> list:
+    """The camps of both sides; with `wilds` each has a kind, and the map may have river camps."""
+    wild = cfg.get("wilds")
+    kinds = [k for k in wild["camps"] if k != "skitter"] if wild else []
+    kinds = game_map.get("wilds", {}).get("camps", kinds)
+    out = []
+    for team in ("west", "east"):
+        for i, c in enumerate(game_map["camps"][team]):
+            out.append({"id": "n%s%d" % (team[0], i + 1), "pos": list(c), "kit": "camp"})
+            if wild:
+                kind = kinds[i % len(kinds)]
+                out[-1].update(camp=kind, kit=wild["camps"][kind]["units"][0])
+    for i, c in enumerate(game_map.get("wilds", {}).get("river", []) if wild else []):
+        out.append({"id": "river%d" % (i + 1), "pos": list(c["pos"]), "kit": wild["camps"]["skitter"]["units"][0],
+                    "camp": "skitter", "patrol": copy.deepcopy(c["patrol"])})
+    return out
+
+
+def _assign(game_map, ruleset, n, heavy_lane) -> tuple:
+    """(opening assignments, index of each team's strider or None). With `strider` in the rules and more heroes
+    than lanes, the hero of that seat is assigned to the camps and the others are spread over the lanes."""
+    role = ruleset["rules"]["match"].get("strider")
+    if not role or n <= len(game_map["lanes"]) or not game_map["camps"]["west"]:
+        return opening_assignments(game_map, ruleset, n, heavy_lane), None
+    seat = role["seat"] - 1
+    if not 0 <= seat < n:
+        raise ValueError("strider.seat must be from 1 to %d" % n)
+    out = opening_assignments(game_map, ruleset, n - 1, heavy_lane)
+    grid, start = _grid(game_map, ruleset), tuple(game_map["spawns"]["west"][0])
+    travel = lambda c: grid.path_ticks(start, grid.path(start, c, 0), REFERENCE_SPEED)
+    x, y = min((tuple(c) for c in game_map["camps"]["west"]), key=lambda c: (travel(c), c[1], c[0]))
+    ring = [(x + dx, y + dy) for dx in (-2, 0, 2) for dy in (-2, 0, 2) if dx or dy]
+    cell = min((c for c in ring if grid.walkable(c) and grid.connected(start, c) and grid.los(c, (x, y))
+                and list(c) not in out["west"]), key=lambda c: (travel(c), c[1], c[0]))
+    out["west"].insert(seat, list(cell))
+    out["east"].insert(seat, [game_map["w"] - 1 - cell[0], cell[1]])
+    return out, seat
+
+
 COMMUNICATION = ("silent", "open", "captain")
 
 
@@ -266,6 +329,22 @@ def message_senders(units, communication) -> dict:
         if mode not in COMMUNICATION or (captain and (mode != "captain" or captain not in ids)):
             raise ValueError("unknown communication condition %r for %s" % (text, team))
         out[team] = {"silent": [], "open": ids, "captain": [captain or ids[0]]}[mode]
+    return out
+
+
+def line_ups(texts, map_name, version) -> dict | None:
+    """--heroes west=anvil,dart,... east=...: the heroes of both teams; a team not named keeps the usual ones."""
+    if not texts:
+        return None
+    n = load_map(map_name)["team_size"]
+    out = {"west": list(DEFAULT_HEROES[n]), "east": list(DEFAULT_HEROES[n])}
+    known = {k for k, v in build_match(map_name, version=version)[1]["kits"].items() if len(v["abilities"]) > 1}
+    for text in texts:
+        team, eq, names = text.partition("=")
+        kits = names.split(",")
+        if not eq or team not in out or len(kits) != n or not known.issuperset(kits):
+            raise ValueError("--heroes takes west= or east= and %d of: %s" % (n, ", ".join(sorted(known))))
+        out[team] = kits
     return out
 
 
@@ -291,11 +370,12 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
         match_cfg["mechanics"]["farming"] = {"mode": farming}
     ruleset = match_ruleset(config_dir, match_cfg, version)
     cfg = ruleset["rules"]["match"]
+    game_map = with_brush(game_map, cfg)
     n = game_map["team_size"]
     heroes = heroes or {"west": DEFAULT_HEROES[n], "east": DEFAULT_HEROES[n]}
     if start_mode not in ("base", "assigned"):
         raise ValueError("start_mode must be 'base' or 'assigned'")
-    assign = opening_assignments(game_map, ruleset, n, heavy_lane)
+    assign, strider = _assign(game_map, ruleset, n, heavy_lane)
     units, guards = [], {}
     for team in ("west", "east"):
         p = team[0]
@@ -310,10 +390,7 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
         built, protects = _structures(game_map, team, cfg)
         units += built
         guards.update(protects)
-    camps = []
-    for team in ("west", "east"):
-        for i, c in enumerate(game_map["camps"][team]):
-            camps.append({"id": "n%s%d" % (team[0], i + 1), "pos": list(c), "kit": "camp"})
+    camps = _camps(game_map, cfg)
     sites = _objective_sites(game_map, cfg)
     if sites:
         camps += sites
@@ -336,6 +413,8 @@ def build_match(map_name="splitfork", heroes=None, heavy_lane=None, start_mode="
                           "survive.",
         "meta": {"assignment_report": assign["report"]},
     }
+    if strider is not None:
+        scenario["match"]["striders"] = {t: "%s%d" % (t[0], strider + 1) for t in ("west", "east")}
     if order_delay_ticks:
         scenario["order_delay_ticks"] = dict(order_delay_ticks)
     if communication != "open":       # left out when open: the scenario is then unchanged

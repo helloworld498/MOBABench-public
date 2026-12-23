@@ -1,14 +1,14 @@
 // Inspector panel: kit, hp, statuses, cooldowns and (when known) the current order.
 // It prints what the selected object carries and nothing else: an enemy taken from an
 // observation has no `cd` or `order`, so none is shown.
-import { el, clear, fmtTime, fmtWhen, orderText, titleCase } from '../util.js';
+import { el, clear, fmtTime, fmtWhen, orderText, titleCase, atRank, rankOf, fmtRanks } from '../util.js';
 import { teamStyle, hpColor } from '../theme.js';
 import { drawBody } from '../board/units.js';
 
 // Item attributes that add to an ability's number (rules with a shop).
 const scaling = (e) => (e.force_pct ? ` +${e.force_pct}% Force` : '') + (e.flux_pct ? ` +${e.flux_pct}% Flux` : '');
 
-function effectText(e) {
+export function effectText(e) {
   const kind = e.damage_type ? e.damage_type + ' ' : '';
   switch (e.type) {
     case 'damage': return `${e.amount}${scaling(e)} ${kind}damage`;
@@ -31,10 +31,11 @@ function effectText(e) {
 function abilityMeta(a) {
   const parts = [];
   if (a.target) parts.push(a.target);
-  if (a.range) parts.push('range ' + a.range);
+  if (a.slot) parts.unshift(a.slot.toUpperCase());
+  if (a.range) parts.push('range ' + fmtRanks(a.range));
   if (a.windup_ticks) parts.push('windup ' + fmtTime(a.windup_ticks));
   if (a.lock_ticks) parts.push('lock ' + fmtTime(a.lock_ticks));
-  if (a.cooldown_ticks) parts.push('cd ' + fmtTime(a.cooldown_ticks));
+  if (a.cooldown_ticks) parts.push('cd ' + fmtRanks(a.cooldown_ticks, fmtTime));
   if (a.mana) parts.push(a.mana + ' mana');
   if (a.added_damage) parts.push(`+${a.added_damage.flux_pct}% Flux energy damage`);
   if (a.next_attack_damage) parts.push(`next attack within ${fmtTime(a.next_attack_damage.ticks)}: +${a.next_attack_damage.flux_pct}% Flux energy damage`);
@@ -49,18 +50,20 @@ function icon(kit, style) {
   return c;
 }
 
-function abilityState(a, u, tick) {
+export function abilityState(a, u, tick, when = fmtWhen) {
+  if (a.slot && u.ranks && !u.ranks[a.id]) return { cls: 'unknown', text: 'not learned', frac: null };
+  const cooldown = Math.max(1, atRank(a.cooldown_ticks, rankOf(u, a.id)) || 1);
   if (u.cd && typeof u.cd[a.id] === 'number') {
     const left = u.cd[a.id];
     return left > 0
-      ? { cls: 'cooling', text: 'ready in ' + fmtTime(left), frac: 1 - left / Math.max(1, a.cooldown_ticks) }
+      ? { cls: 'cooling', text: 'ready in ' + fmtTime(left), frac: 1 - left / cooldown }
       : { cls: 'ready', text: 'ready', frac: 1 };
   }
   const k = u.known_cooldowns && u.known_cooldowns[a.id];
   if (k && k.basis === 'observed') {
-    const seen = `cast seen ${fmtWhen(k.last_seen_cast_tick)}`;
+    const seen = `cast seen ${when(k.last_seen_cast_tick)}`;
     const left = k.ready_in_ticks;
-    if (typeof left === 'number' && left > 0) return { cls: 'cooling', text: `ready in ${fmtTime(left)} (${seen})`, frac: 1 - left / Math.max(1, a.cooldown_ticks) };
+    if (typeof left === 'number' && left > 0) return { cls: 'cooling', text: `ready in ${fmtTime(left)} (${seen})`, frac: 1 - left / cooldown };
     return { cls: 'ready', text: `ready (${seen})`, frac: 1 };
   }
   if (a.basic) return { cls: 'unknown', text: '', frac: null };
@@ -77,11 +80,11 @@ function abilityRows(st, u, tick) {
     return el('div', { class: 'ability ' + state.cls },
       el('div', { class: 'ability-head' },
         el('span', { class: 'keycap', text: key }),
-        el('span', { class: 'ability-name', text: titleCase(a.id) }),
+        el('span', { class: 'ability-name', text: titleCase(a.id).replace(/_/g, ' ') + (rankOf(u, a.id) ? ` · rank ${rankOf(u, a.id)}` : '') }),
         el('span', { class: 'ability-state', text: state.text })),
       state.frac === null ? null : el('div', { class: 'meter' }, el('i', { style: { width: Math.round(state.frac * 100) + '%' } })),
       el('div', { class: 'ability-meta', text: abilityMeta(a) }),
-      el('div', { class: 'ability-fx', text: (a.effects || []).map(effectText).join(', ') }));
+      el('div', { class: 'ability-fx', text: a.text || (a.effects || []).map(effectText).join(', ') }));
   });
 }
 
@@ -127,7 +130,7 @@ export function renderInspector(host, sel, ctx) {
       el('div', { class: 'insp-title' }, el('b', { text: kit.name || u.kit }), ' ', el('span', { class: 'unit-id', text: u.id })),
       el('div', { class: 'insp-sub' },
         el('span', { class: 'team-tag', style: { color: style.color }, text: u.team || '?' }),
-        kit.role ? ' · ' + kit.role : '', rel ? ' · ' + rel : ''))));
+        kit.role ? ' · ' + kit.role : '', st.isStrider(u.id) ? ' · Strider' : '', rel ? ' · ' + rel : ''))));
 
   if (ghost) {
     if (!Array.isArray(ghost.last_seen_pos)) {
@@ -150,10 +153,13 @@ export function renderInspector(host, sel, ctx) {
     const chips = [];
     if (!u.alive) chips.push(el('span', { class: 'chip bad', text: 'eliminated' }));
     if (u.stun > 0) chips.push(el('span', { class: 'chip stun', text: 'stunned ' + fmtTime(u.stun) }));
+    if (u.root > 0) chips.push(el('span', { class: 'chip stun', text: 'rooted ' + fmtTime(u.root) }));
+    if (u.silence > 0) chips.push(el('span', { class: 'chip stun', text: 'silenced ' + fmtTime(u.silence) }));
+    for (const m of u.marks || []) chips.push(el('span', { class: 'chip bad', text: `${m.ability} of ${m.by} ${fmtTime(m.ticks_left)}` }));
     if (u.slow > 0) chips.push(el('span', { class: 'chip slow', text: `slowed ${u.slow}%` }));
     if (u.action) {
       const tgt = u.action.target === undefined || u.action.target === null ? '' : ' on ' + (Array.isArray(u.action.target) ? `(${u.action.target})` : u.action.target);
-      chips.push(el('span', { class: 'chip', text: `${u.action.ability}${tgt}${u.action.windup_left > 0 ? ', lands in ' + fmtTime(u.action.windup_left) : ''}` }));
+      chips.push(el('span', { class: 'chip', text: `${u.action.ability}${tgt}${u.action.windup_left > 0 ? ', lands in ' + fmtTime(u.action.windup_left) : u.action.channel_left > 0 ? ', channels ' + fmtTime(u.action.channel_left) : ''}` }));
     }
     if (Array.isArray(u.seen_by) && u.seen_by.length) chips.push(el('span', { class: 'chip', text: 'seen by ' + u.seen_by.join(', ') }));
     if (chips.length) host.append(el('div', { class: 'chips' }, chips));
@@ -173,6 +179,10 @@ export function renderInspector(host, sel, ctx) {
     el('div', {}, el('span', { text: 'HP' }), el('b', { text: kit.hp ?? '-' })),
     el('div', {}, el('span', { text: 'Speed' }), el('b', { text: kit.speed_mc ? (kit.speed_mc / 100).toFixed(1) + ' c/s' : '-' })),
     el('div', {}, el('span', { text: 'Sight' }), el('b', { text: kit.sight ?? '-' }))));
+  if (kit.passive && kit.passive.text) {
+    host.append(el('div', { class: 'ability' }, el('div', { class: 'ability-head' }, el('span', { class: 'keycap', text: 'P' }),
+      el('span', { class: 'ability-name', text: titleCase(kit.passive.id).replace(/_/g, ' ') })), el('div', { class: 'ability-fx', text: kit.passive.text })));
+  }
   host.append(...abilityRows(st, u, tick));
 }
 
@@ -197,6 +207,7 @@ function heroMatchRows(host, st, u) {
   if (chips.length) host.append(el('div', { class: 'chips' }, chips));
   host.append(el('div', { class: 'kv' },
     row('Level', u.level === undefined ? '-' : `${u.level}` + (u.xp !== undefined ? `  (${u.xp} / ${u.xp_next ?? 'max'} xp)` : '')),
+    u.skill_points ? row('Skill points', String(u.skill_points)) : null,
     u.gold !== undefined ? row('Gold', String(u.gold)) : null,
     row('Items', items.length ? `${items.join(', ')} (${items.length}/${slots})` : `none (0/${slots})`),
     u.wards !== undefined ? row('Wards', String(u.wards)) : null,
@@ -207,7 +218,7 @@ function heroMatchRows(host, st, u) {
     u.basic_attack ? row('Attack', `${u.basic_attack.damage} every ${(u.basic_attack.cooldown_ticks / 10).toFixed(2)} s`) : null,
     u.speed_mc !== undefined ? row('Speed', (u.speed_mc / 100).toFixed(2) + ' c/s') : null,
     u.damage_dealt_pct ? row('Damage dealt', `${u.damage_dealt_pct.units}% (structures ${u.damage_dealt_pct.structures}%)`) : null,
-    u.buffs && u.buffs.length ? row('Buffs', u.buffs.map((b) => `${b.id} ${(b.ticks_left / 10).toFixed(1)} s`).join(', ')) : null));
+    u.buffs && u.buffs.length ? row('Buffs', u.buffs.map((b) => b.id.replace(/_/g, ' ') + (b.stacks ? ' x' + b.stacks : '') + (b.ticks_left === undefined ? '' : ` ${(b.ticks_left / 10).toFixed(1)} s`)).join(', ')) : null));
 }
 
 function matchStructure(host, st, s, u) {

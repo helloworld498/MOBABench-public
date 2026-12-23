@@ -77,6 +77,10 @@ class Grid:
         self.nbits = 4 * ((self.ncells + 3) // 4)
         self.hex_digits = self.nbits // 4
         self._pre = self._prefix_walls()
+        self.brush = self._patches()    # cell -> bitmap of its patch of brush
+        self.covered = 0                # bitmap of all brush
+        for patch in self.brush.values():
+            self.covered |= patch
         self.comp = self._components()
         self._los: dict = {}
         self._vis: dict = {}
@@ -105,6 +109,24 @@ class Grid:
         for i in range(self.ncells):
             if (mask >> (top - i)) & 1:
                 out.append((i % w, i // w))
+        return out
+
+    def _patches(self) -> dict:
+        """Brush cells ('~') that touch along an edge form one patch."""
+        out = {}
+        todo = {(x, y) for y, r in enumerate(self.rows) for x, c in enumerate(r) if c == "~"}
+        while todo:
+            patch, edge = set(), [todo.pop()]
+            while edge:
+                x, y = edge.pop()
+                patch.add((x, y))
+                near = {(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)} & todo
+                todo -= near
+                edge.extend(near)
+            mask = 0
+            for c in patch:
+                mask |= self.bit(c)
+            out.update(dict.fromkeys(patch, mask))
         return out
 
     def _prefix_walls(self):
@@ -175,7 +197,8 @@ class Grid:
         return hit
 
     def vision_mask(self, c, r2: int) -> int:
-        """Bitmap of cells within range `r2/2` of `c` with a clear sight line."""
+        """Bitmap of cells within range `r2/2` of `c` with a clear sight line. Brush is seen only from
+        a cell of the same patch; it does not block the sight of what lies behind it."""
         key = (c, r2)
         mask = self._vis.get(key)
         if mask is not None:
@@ -191,6 +214,8 @@ class Grid:
                 if 4 * (dx * dx + dy * dy) <= lim and (
                         (dx == 0 and dy == 0) or self.los(c, (x, y))):
                     mask |= self.bit((x, y))
+        if self.covered:
+            mask &= ~self.covered | self.brush.get(c, 0)
         self._vis[key] = mask
         return mask
 

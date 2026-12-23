@@ -7,6 +7,8 @@ import { FX_SPAN } from '../board/fx.js';
 import { renderInspector } from '../ui/inspector.js';
 import { EventLog, matchLogFilter } from '../ui/log.js';
 import { Roster } from '../ui/roster.js';
+import { leadPoint } from '../ui/lead.js';
+import { withNames } from '../ui/heroes.js';
 import { OrderComposer } from './orders.js';
 import { MatchSetup, MatchPanel } from './matchplay.js';
 
@@ -64,7 +66,7 @@ export class PlayMode {
     this.inspector = el('div', { class: 'inspector' });
     const logHost = el('div');
     const rosterHost = el('div');
-    this.roster = new Roster(rosterHost, (id) => { this.selected = id; this.refreshAll(); });
+    this.roster = new Roster(rosterHost, (id) => this.pick(id));
     this.right = el('div', { class: 'mode-root' },
       el('div', { class: 'panel insp-panel' }, el('div', { class: 'panel-title', text: 'Units and inspector' }), rosterHost, this.inspector),
       el('div', { class: 'panel grow log-panel' }, el('div', { class: 'panel-title', text: 'Visible events' }), logHost));
@@ -140,6 +142,7 @@ export class PlayMode {
     this.s = {
       id, st, obs: resp.obs || null, seat: st.yourUnit, done: !!resp.done, result: resp.result || null, replayId: resp.replay_id || null,
       busy: false, note, label: publicId || st.publicId || '', logged: new Set(), matchBody: matchBody || null,
+      points: [], controllers: (matchBody && matchBody.match) || null,
     };
     this.speed = st.isMatch && !st.yourUnit ? 4 : 1;
     this.log.filter = st.isMatch ? matchLogFilter(st) : null;
@@ -159,6 +162,7 @@ export class PlayMode {
     clear(this.objective).append(el('div', {},
       el('b', { text: 'Objective. ' }), st.objectiveText || 'Not stated.',
       st.yourUnit && st.assignments[st.yourUnit] ? el('div', { text: `Opening position assigned to you: (${st.assignments[st.yourUnit]}).` }) : null,
+      st.yourUnit && st.isStrider(st.yourUnit) ? el('div', { text: 'You are the Strider: camps, river and objectives instead of a lane.' }) : null,
       st.isMatch && !st.yourUnit ? el('div', { class: 'muted', text: 'Watching bots: use Auto-run and the speed control under the board.' }) : null,
       note ? el('div', { class: 'note', text: note }) : null));
     this.composer.setContext(st, this.s.obs);
@@ -172,7 +176,12 @@ export class PlayMode {
 
   restScene(resp) {
     const { st } = this.s;
-    return resp.obs && st.yourUnit ? sceneFromObs(resp.obs, st) : sceneFromFrame(resp.frame || {}, st);
+    const frame = resp.frame || {};
+    const scene = resp.obs && st.yourUnit ? sceneFromObs(resp.obs, st) : sceneFromFrame(frame, st);
+    scene.heroes = frame.heroes || null;
+    const p = st.isMatch && leadPoint(scene, st.teams); // only a spectator sees both teams' gold
+    if (p) this.s.points.push(p);
+    return scene;
   }
 
   async commit() {
@@ -303,9 +312,10 @@ export class PlayMode {
     if (!this.s) return;
     if (!this.s.busy && this.composer.click(pick)) return;
     if (pick.button !== 0) return;
-    this.selected = pick.unit ? pick.unit.id : pick.ghost ? 'ghost:' + pick.ghost.id : pick.structure ? pick.structure.id : null;
-    this.refreshAll();
+    this.pick(pick.unit ? pick.unit.id : pick.ghost ? 'ghost:' + pick.ghost.id : pick.structure ? pick.structure.id : null);
   }
+
+  pick(id) { this.selected = id; this.refreshAll(); this.app.heroWindow.pick(id); }
 
   onHover(pick) {
     if (!this.s) return;
@@ -379,6 +389,16 @@ export class PlayMode {
     this.refreshOverlay();
     this.updateHud();
     this.renderStatus();
+    this.app.scoreboard.update();
+    this.app.heroWindow.update();
+  }
+
+  /** What the scoreboard shows, or null without a match. */
+  scoreboard() {
+    const { s } = this;
+    if (!s || !s.st.isMatch || !this.rest) return null;
+    return { st: s.st, scene: this.rest, controllers: s.controllers, points: s.points, endTick: this.rest.tick, result: s.result,
+      onPick: (id) => { this.app.scoreboard.hide(); this.pick(id); } };
   }
 
   key(ev) {

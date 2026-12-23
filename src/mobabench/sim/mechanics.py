@@ -27,12 +27,14 @@
     super_minions         {"kit", "structure_damage_pct", "gold", "hp_per_step", "interval_ticks",
                           "max_steps"}: see structures.py. Needs `inhibitor`.
     resistances, mana, shop   see combat.py and shop.py
+    hero_kits             {"rank_levels", "ultimate_levels", "spell_growth_pct"}: hero kits with a passive and
+                          four abilities of three ranks; see kits.py. Needs `shop`, `mana` and `visible_stats`.
     visible_stats         true: heroes in sight show every current statistic and buff, and the last sighting
                           of a hero is remembered with them (hero_stats.py). Needs `shop`.
 
 Rules without a `mechanics` block behave, hash and replay exactly as engine 0.1.0; a ruleset
 with one is engine 0.2.0, 0.3.0 with `farming`, 0.4.0 with minion or combat mechanics, 0.5.0 with any of
-`ruleset.DEFENCE_MECHANICS` and 0.6.0 with any of `ruleset.TOWER_MECHANICS` (see `ruleset.engine_version_for`).
+`ruleset.DEFENCE_MECHANICS`, 0.6.0 with any of `ruleset.TOWER_MECHANICS` and 0.7.0 with `hero_kits` (see `ruleset.engine_version_for`).
 """
 from __future__ import annotations
 
@@ -55,6 +57,7 @@ FIELDS = {
                       "hp_per_step": (0, 10000), "interval_ticks": (1, 100000), "max_steps": (0, 1000)},
     "tower_aggression": {"protect_range": (0.5, 20), "cancelled_attack": ("cooldown_runs", "ready_again")},
     "tower_growth": {"interval_ticks": (1, 100000), "max_steps": (0, 1000), "damage": (0, 10000)},
+    "hero_kits": {"rank_levels": list, "ultimate_levels": list, "spell_growth_pct": (0, 100)},
     **combat.FIELDS,
 }
 OPTIONAL = {"tower_ramp": {"scope": ("one_hero", "any_hero")}, "tower_aggression": {"minion_damage_pct": (1, 100)}}
@@ -88,6 +91,11 @@ def validate(raw) -> dict:
         if not isinstance(spec, dict) or set(spec) != set(want):
             raise ValueError("%s needs exactly: %s" % (name, ", ".join(want)))
         for key, limits in want.items():
+            if limits is list:          # hero levels for ranks 1, 2 and 3
+                if not isinstance(spec[key], list) or len(spec[key]) != 3 or not all(
+                        _number(n, True) and n >= 1 for n in spec[key]) or spec[key] != sorted(spec[key]):
+                    raise ValueError("%s.%s needs three rising levels" % (name, key))
+                continue
             if limits is str or limits is dict:
                 if not isinstance(spec[key], limits) or limits is dict and not all(
                         _number(n, True) and n >= 0 for n in spec[key].values()):
@@ -102,7 +110,8 @@ def validate(raw) -> dict:
                 raise ValueError("%s.%s must be a number from %s to %s" % (name, key, low, high))
         out[name] = dict(spec)
     for name, needs in (("structure_growth", "resistances"), ("super_minions", "inhibitor"),
-                        ("tower_growth", "resistances"), ("visible_stats", "shop")):
+                        ("tower_growth", "resistances"), ("visible_stats", "shop"), ("hero_kits", "shop"),
+                        ("hero_kits", "mana"), ("hero_kits", "visible_stats")):
         if name in out and needs not in out:
             raise ValueError("%s needs %s" % (name, needs))
     return out

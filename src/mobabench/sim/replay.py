@@ -6,6 +6,7 @@ the accepted orders of every decision window and a state hash per window.
 from __future__ import annotations
 
 from .engine import Sim
+from .tally import Tally
 
 
 def _sim_from(replay: dict) -> Sim:
@@ -60,7 +61,7 @@ class FrameFeed:
     tick that produced it (labelled tick-1). With `every` > 1 only every n-th tick (and the last)
     yields a frame, and that frame's `events` cover all ticks since the previous frame.
     `thoughts` holds what each hero last wrote (message and private notes) where the record has it;
-    a team's view has only its own.
+    a team's view has only its own. `heroes` counts what each hero of a match has done (see Tally).
     """
 
     def __init__(self, header: dict, views=("spectator",), every: int = 1):
@@ -70,6 +71,7 @@ class FrameFeed:
                 raise ValueError("unknown view %r" % view)
         self.every, self._mark, self._thoughts = every, 0, {}
         self.frames: dict[str, list] = {view: [] for view in views}
+        self.tally = Tally(self.sim)
         self._grab(self.sim)
 
     def add(self, window: dict) -> None:
@@ -82,6 +84,7 @@ class FrameFeed:
         self.sim.advance_window(on_tick=self._grab)
 
     def _grab(self, sim) -> None:
+        self.tally.update(sim)
         if self.every > 1:
             if sim.tick % self.every and not sim.done:
                 return
@@ -93,6 +96,8 @@ class FrameFeed:
                     if view in ("spectator", sim.units[uid].team)}
             if seen:
                 frame["thoughts"] = seen
+            if self.tally.on:
+                frame["heroes"] = self.tally.view(sim, None if view == "spectator" else view)
             frames.append(frame)
 
 

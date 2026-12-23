@@ -1,0 +1,13 @@
+{
+ "version": "m5",
+ "extends": "m4",
+ "cell_ties": "decided",
+ "wilds": "wilds.m5.json",
+ "strider": {"seat": 3},
+ "wards": {"start_charges": 2, "max_charges": 2, "sight": 6, "ticks": 900, "place_range": 3},
+ "more_items": [
+  {"id": "trail_knife", "name": "Trail Knife", "cost": 150, "unique": true, "mods": [{"stat": "max_hp", "add": 50}],
+   "effect": {"type": "hunter", "damage_pct": 30, "heal_pct": 12, "minion_gold_pct": 50, "cull_base": 250,
+              "cull_per_level": 45, "cull_range": 4, "cooldown_ticks": 600}}
+ ]
+}

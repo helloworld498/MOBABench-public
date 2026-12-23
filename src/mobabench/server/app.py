@@ -5,6 +5,7 @@ Binds to 127.0.0.1. All simulation logic stays in mobabench.sim.
 from __future__ import annotations
 
 import argparse
+import gzip
 import json
 import mimetypes
 import os
@@ -16,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 from .explain import explain, first_divergence, markers, explain_match, match_markers
+from .growing import Shelf, Text
 from .live import FRAME_TICKS, LiveStore
 from .sessions import SessionManager, policy_names
 from .store import CLIENT_DIR, ROOT, ReplayStore, ScenarioStore
@@ -24,6 +26,7 @@ MAX_BODY = 1_000_000
 SCENARIOS = ScenarioStore()
 REPLAYS = ReplayStore()
 LIVE = LiveStore()
+GROWING = Shelf()
 SESSIONS = SessionManager(REPLAYS)
 _FRAME_CACHE: dict[tuple, list] = {}
 _FRAME_LOCK = threading.Lock()
@@ -100,32 +103,54 @@ def live_payload(live_id: str, view: str, start: int) -> dict:
     return out
 
 
+def replay_header(replay: dict, every: int | None = None) -> dict:
+    hdr = replay["header"]
+    scenario = hdr["scenario"]
+    meta, is_match = scenario.get("meta", {}), "match" in scenario
+    return {"scenario_id": scenario.get("id"), "public_id": scenario.get("public_id"),
+            "title": scenario.get("title") or scenario.get("id"),
+            "family": scenario.get("family") or ("lane_match" if is_match else ""),
+            "mode": "match" if is_match else "encounter",
+            "frame_interval_ticks": frame_step(replay, every),
+            "summary": replay.get("summary"),
+            "controllers": hdr.get("controllers", {}), "seats": scenario.get("seats") or [],
+            "pair": meta.get("pair"), "variant": meta.get("variant"),
+            "blind": bool(meta.get("blind", False)),
+            "ruleset": hdr.get("ruleset_hash") or hdr.get("ruleset"),
+            "decision_interval_ticks": scenario.get("decision_interval_ticks", 10),
+            "max_ticks": scenario.get("max_ticks"), "extra": hdr.get("extra", {})}
+
+
+def growing_payload(replay_id: str, view: str, start: int, every: int | None = None):
+    """A lane match from frame `start` on, as far as it is rebuilt; ask again until `complete`."""
+    replay = REPLAYS.load(replay_id)
+    if "match" not in replay["header"]["scenario"]:
+        return replay_payload(replay_id, view, every)
+    try:
+        frames, last, story = GROWING.get(replay_id, replay, frame_step(replay, every)).read(view, start)
+    except ValueError as exc:
+        raise ApiError(400, str(exc))
+    result = replay.get("result")
+    head = {"id": replay_id, "view": view, "from": start, "complete": last, "result": result,
+            "final_tick": replay.get("final_tick"), "markers": match_markers(story),
+            "explanation": explain_match(story, result if last else None)}
+    if start == 0:
+        head.update(static=viewer_static(replay["header"]), header=replay_header(replay, every))
+    return Text(head, frames)
+
+
 def replay_payload(replay_id: str, view: str, every: int | None = None) -> dict:
     replay = REPLAYS.load(replay_id)
     hdr = replay["header"]
-    scenario = hdr["scenario"]
+    seats = hdr["scenario"].get("seats") or []
     frames = replay_frames(replay_id, view, every)
     spectator = frames if view == "spectator" else replay_frames(replay_id, "spectator", every)
-    is_match = "match" in scenario
-    seats = scenario.get("seats") or []
-    static = viewer_static(hdr)
-    meta = scenario.get("meta", {})
+    is_match = "match" in hdr["scenario"]
     return {
         "id": replay_id,
         "view": view,
-        "header": {"scenario_id": scenario.get("id"), "public_id": scenario.get("public_id"),
-                   "title": scenario.get("title") or scenario.get("id"),
-                   "family": scenario.get("family") or ("lane_match" if is_match else ""),
-                   "mode": "match" if is_match else "encounter",
-                   "frame_interval_ticks": frame_step(replay, every),
-                   "summary": replay.get("summary"),
-                   "controllers": hdr.get("controllers", {}), "seats": seats,
-                   "pair": meta.get("pair"), "variant": meta.get("variant"),
-                   "blind": bool(meta.get("blind", False)),
-                   "ruleset": hdr.get("ruleset_hash") or hdr.get("ruleset"),
-                   "decision_interval_ticks": scenario.get("decision_interval_ticks", 10),
-                   "max_ticks": scenario.get("max_ticks"), "extra": hdr.get("extra", {})},
-        "static": static,
+        "header": replay_header(replay, every),
+        "static": viewer_static(hdr),
         "frames": frames,
         "markers": match_markers(spectator) if is_match else markers(spectator, seats),
         "result": replay.get("result"),
@@ -208,7 +233,12 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- plumbing --------------------------------------------------------
     def _send(self, status: int, body: bytes, ctype: str):
+        packed = len(body) > 100_000 and "gzip" in (self.headers.get("Accept-Encoding") or "")
+        if packed:
+            body = gzip.compress(body, 1)
         self.send_response(status)
+        if packed:
+            self.send_header("Content-Encoding", "gzip")
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
@@ -216,8 +246,9 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def _json(self, status: int, payload):
-        self._send(status, json.dumps(payload, separators=(",", ":")).encode("utf-8"),
-                   "application/json; charset=utf-8")
+        body = payload.encode() if isinstance(payload, Text) else \
+            json.dumps(payload, separators=(",", ":")).encode("utf-8")
+        self._send(status, body, "application/json; charset=utf-8")
 
     def _body(self) -> dict:
         length = int(self.headers.get("Content-Length") or 0)
@@ -287,8 +318,11 @@ class Handler(BaseHTTPRequestHandler):
             if m:
                 _guard_blind_replay(m.group(1))
                 every = (query.get("every") or [None])[0]
-                return replay_payload(m.group(1), (query.get("view") or ["spectator"])[0],
-                                      int(every) if every and every.isdigit() else None)
+                every = int(every) if every and every.isdigit() else None
+                view, start = (query.get("view") or ["spectator"])[0], (query.get("from") or [""])[0]
+                if start.isdigit():
+                    return growing_payload(m.group(1), view, int(start), every)
+                return replay_payload(m.group(1), view, every)
             raise ApiError(404, "unknown endpoint")
         body = self._body()
         if path == "/api/session":
